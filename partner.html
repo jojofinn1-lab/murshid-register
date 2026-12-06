@@ -118,7 +118,7 @@ a{color:var(--teal2)}
       </section>
 
       <section class="card">
-        <label class="check"><input type="checkbox" id="terms" ${s.terms ? "checked" : ""}><span>I am authorised to apply for ${esc(s.trading_name || "this company")}, and the details are correct. Murshid's terms and data processing agreement are shared for acceptance during set-up.</span></label>
+        <label class="check"><input type="checkbox" id="terms" ${s.terms ? "checked" : ""}><span>I am authorised to apply for <span id="tn">${esc(s.trading_name || "this company")}</span>, and the details are correct. Murshid's terms and data processing agreement are shared for acceptance during set-up.</span></label>
         <div class="hp" aria-hidden="true"><label>Website address<input id="website2" tabindex="-1" autocomplete="off"></label></div>
         ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ""}
         <p style="margin-top:16px"><button class="btn" id="send" ${busy ? "disabled" : ""}>${busy ? "Sending…" : "Send application"}</button></p>
@@ -157,8 +157,8 @@ a{color:var(--teal2)}
   }
 
   app.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.id === "send") send(); });
-  app.addEventListener("change", (e) => { keep(); if (e.target.id === "pilot" || e.target.dataset.f === "trading_name") render(); });
-  app.addEventListener("input", () => keep());
+  app.addEventListener("change", (e) => { keep(); if (e.target.id === "pilot") render(); });
+  app.addEventListener("input", (e) => { keep(); if (e.target.dataset.f === "trading_name") { const tn = app.querySelector("#tn"); if (tn) tn.textContent = s.trading_name || "this company"; } });
   render();
 }
 </script>
