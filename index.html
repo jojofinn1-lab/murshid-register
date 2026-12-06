@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book your Umrah</title>
+<style>
+/* Murshid registration site, outside Murshid. Five steps on two screens, as the
+   booking form mock-up: 1 package, 2 travellers, 3 room type, then 4 traveller
+   details, 5 emergency contact and declaration. Talks to Murshid only through
+   the intake link. Answers are kept in this browser as the pilgrim goes. */
+:root{--teal:#0f4c45;--teal2:#16675d;--cream:#f6f3ec;--card:#fff;--ink:#1a2420;--muted:#5f6b67;--line:#e2ddd2;--sand:#f6ead2;--sandink:#6b5420;--bad:#a33d2a;--ok:#16675d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+header{background:var(--teal);color:#fff;padding:22px 0 24px}
+header .kicker{font-size:14px;opacity:.85;display:flex;align-items:center;gap:8px}
+header .kicker img{height:22px;width:auto;border-radius:4px}
+header h1{font-size:clamp(26px,6vw,32px);line-height:1.15;margin:6px 0 4px}
+header p{margin:0;opacity:.85;font-size:15px}
+.progress{margin:18px 0 14px;font-size:14px;color:var(--muted)}
+.bar{height:6px;background:#e6e0d4;border-radius:99px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--teal);border-radius:99px;transition:width .3s}
+.card{background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px}
+.card h2{font-size:19px;margin:0 0 12px}
+.card.framed{border:1.5px solid var(--teal2)}
+label{display:block;font-size:14px;font-weight:600;margin-top:12px}
+label small{font-weight:400;color:var(--muted)}
+input,select,textarea{width:100%;margin-top:5px;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #cfc8ba;border-radius:10px;background:#fff;color:var(--ink)}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px solid #16675d55;outline-offset:1px}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.muted{color:var(--muted);font-size:14px}
+.prices{width:100%;border-collapse:collapse;margin-top:6px;font-size:15px}
+.prices td{padding:4px 0}.prices td:last-child{text-align:right;white-space:nowrap}
+.notice{background:var(--sand);color:var(--sandink);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.radio{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:400;cursor:pointer}
+.radio input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--teal)}
+.box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 0 32px}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:480px){.trow{grid-template-columns:minmax(0,1fr) auto}.trow>label:first-child{grid-column:1/-1}}
+.trow:last-of-type{border-bottom:0}
+.trow input{margin-top:3px}
+.type{font-size:13px;color:var(--muted);white-space:nowrap;padding-bottom:12px}
+.x{background:none;border:0;color:var(--bad);font-size:20px;line-height:1;padding:10px 4px;cursor:pointer}
+.add{background:none;border:0;color:var(--teal2);font:inherit;font-weight:600;text-decoration:underline;padding:8px 0;cursor:pointer}
+.room{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:10px;align-items:center;margin-top:10px}
+.room select{margin-top:0}
+.sum td{padding:3px 0;font-size:15px}.sum td:last-child{text-align:right;white-space:nowrap}
+.sum tr.total td{border-top:1px solid var(--line);padding-top:8px;font-weight:700}
+.btn{display:flex;width:100%;align-items:center;justify-content:center;min-height:52px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}
+.back{background:none;border:0;color:var(--teal2);font:inherit;font-weight:600;padding:12px 0;cursor:pointer}
+fieldset{border:1.5px solid var(--teal2);border-radius:14px;padding:4px 14px 16px;margin:0 0 14px;background:#fff}
+legend{font-weight:700;font-size:17px;padding:0 6px}
+.done-row{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;text-align:left;color:inherit}
+.done-row:last-child{border-bottom:0}
+.st{font-weight:600;white-space:nowrap}.st.ok{color:var(--ok)}.st.need{color:var(--bad)}
+details{margin-top:12px}summary{cursor:pointer;color:var(--teal2);font-weight:600;font-size:14px}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:12px}
+.check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--teal)}
+.err{background:#fbece7;color:var(--bad);border-radius:10px;padding:10px 12px;font-size:14px;margin-top:12px}
+.err ul{margin:6px 0 0;padding-left:18px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ref{font-size:32px;font-weight:700;letter-spacing:.03em;color:var(--teal);margin:6px 0}
+a{color:var(--teal2)}
+.foot{font-size:13px;color:var(--muted);text-align:center;margin:18px 0 40px}
+@media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}.room{grid-template-columns:minmax(0,1fr) 140px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="kicker" id="kicker">Umrah booking</div>
+    <h1 id="h1">Book your Umrah</h1>
+    <p id="sub">Saved as you go</p>
+  </div>
+</header>
+<main class="wrap" id="app"><div class="card" style="margin-top:16px"><p class="muted">Loading packages…</p></div></main>
+<p class="foot wrap">Your details go to your travel agency through Murshid, the platform that runs your trip.</p>
+
+<script>
+{
+  const INTAKE = "https://remarkable-umrah-flow-go.base44.app/intake";
+  const PRIVACY = "https://remarkable-umrah-flow-go.base44.app/privacy";
+  const AGENCY = (new URLSearchParams(location.search).get("agency") || "taqwa").toLowerCase();
+  const KEY = `murshid-register:${AGENCY}`;
+  const app = document.getElementById("app");
+
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const gbp = (n) => "£" + Number(n).toLocaleString("en-GB");
+  const fmt = (iso) => (iso ? new Date(iso + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "");
+  const nights = (a, b) => (a && b ? Math.round((Date.parse(b) - Date.parse(a)) / 864e5) : null);
+  // Same age rule as Murshid: adult 12 or over, child 2 to 11, infant under 2, on the travel date.
+  function typeOf(dob, start) {
+    if (!dob) return "";
+    const b = new Date(dob + "T00:00:00Z"), d = new Date((start || new Date().toISOString().slice(0, 10)) + "T00:00:00Z");
+    if (isNaN(b)) return "";
+    let age = d.getUTCFullYear() - b.getUTCFullYear();
+    if (d.getUTCMonth() < b.getUTCMonth() || (d.getUTCMonth() === b.getUTCMonth() && d.getUTCDate() < b.getUTCDate())) age -= 1;
+    return age < 0 ? "" : age >= 12 ? "Adult" : age >= 2 ? "Child" : "Infant";
+  }
+  const ROOMS = { Adult: ["Single", "Double", "Triple", "Quad"], Child: ["Shares a bed", "Own bed"], Infant: ["On a lap", "Own seat"] };
+  const blank = () => ({ name: "", date_of_birth: "", phone: "", email: "", room_type: "", medical_note: "", medications: "", allergies: "", mobility: "" });
+
+  const fresh = () => ({ screen: 1, pick: "", mode: "solo", join_ref: "", travellers: [blank()], open: 0, emergency: { name: "", relationship: "", phone: "" }, health_consent: false, declaration: false, startedAt: Date.now() });
+  let s = fresh();
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.travellers) s = { ...fresh(), ...saved, startedAt: Date.now() }; } catch { /* no storage */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* full or blocked */ } };
+  let agency = null, packages = [], busy = false, error = null, done = null;
+  const pkg = () => packages.find((p) => p.code === s.pick);
+
+  async function load() {
+    try {
+      const res = await fetch(`${INTAKE}?agency=${encodeURIComponent(AGENCY)}`);
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.message || "This agency link is not valid.");
+      agency = data.agency; packages = data.packages || [];
+      if (!pkg()) s.pick = packages[0]?.code || "";
+      document.getElementById("kicker").innerHTML = `${agency.logo ? `<img src="${esc(agency.logo)}" alt="">` : ""}${esc(agency.name)} · Umrah booking`;
+      document.title = `${agency.name} · Book your Umrah`;
+      render();
+    } catch (e) {
+      app.innerHTML = `<div class="card" style="margin-top:16px"><h2>We couldn't load the packages</h2><p class="muted">${esc(e.message || "Check your connection and try again.")}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;
+    }
+  }
+
+  // Read every field on screen back into the saved answers.
+  function keep() {
+    app.querySelectorAll("[data-t]").forEach((el) => { s.travellers[+el.dataset.i][el.dataset.t] = el.value; });
+    app.querySelectorAll("[data-e]").forEach((el) => { s.emergency[el.dataset.e] = el.value; });
+    const g = (id) => app.querySelector("#" + id);
+    if (g("pick")) s.pick = g("pick").value;
+    if (g("join")) s.join_ref = g("join").value;
+    if (g("hc")) s.health_consent = g("hc").checked;
+    if (g("dc")) s.declaration = g("dc").checked;
+    save();
+  }
+
+  const header = (h, sub) => { document.getElementById("h1").textContent = h; document.getElementById("sub").textContent = sub; };
+  const progress = (label, pct) => `<div class="progress">${label}<div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  const errBox = () => (error ? `<div class="err" role="alert">${esc(error.message)}${error.problems ? `<ul>${error.problems.map((p) => `<li><b>${esc(p.name || "Traveller " + (p.index + 1))}:</b> ${esc(p.problems.join(", "))}</li>`).join("")}</ul>` : ""}</div>` : "");
+
+  function render() {
+    if (done) return renderDone();
+    if (!packages.length) { app.innerHTML = `<div class="card" style="margin-top:16px"><h2>No packages open right now</h2><p class="muted">Please check back later or contact ${esc(agency.name)}.</p></div>`; return; }
+    s.screen === 2 ? renderDetails() : renderTrip();
+  }
+
+  // Screen 1: steps 1 to 3.
+  function renderTrip() {
+    header("Book your Umrah", "Opened from the agency's link · saved as you go");
+    const p = pkg(), n = nights(p.start_date, p.end_date);
+    const typed = s.travellers.map((t) => ({ ...t, type: typeOf(t.date_of_birth, p.start_date) }));
+    const adults = typed.filter((t) => t.type === "Adult");
+    app.innerHTML = `
+      ${progress("Steps 1 to 3 of 5 · Package, travellers, room type", 55)}
+      <section class="card">
+        <h2>1 · Your package</h2>
+        <label>Package<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.package_name || x.name)} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
+        <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places ? ` · ${p.places} places` : ""}</p>
+        ${p.price_per_person != null ? `<table class="prices"><tr><td>Price per adult</td><td><b>${gbp(p.price_per_person)}</b></td></tr><tr><td class="muted">Children and infants</td><td class="muted">confirmed by the agency</td></tr></table>` : ""}
+        ${p.deposit_per_person != null ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} per person, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
+      </section>
+
+      <section class="card">
+        <h2>2 · Who is travelling</h2>
+        ${[["solo", "Just me"], ["together", "Travelling together (I am the lead booker)"], ["join", "Joining someone's booking (enter their code)"]].map(([k, l]) => `
+          <label class="radio"><input type="radio" name="mode" value="${k}" ${s.mode === k ? "checked" : ""}><span>${l}</span></label>
+          ${s.mode === k ? (k === "join"
+            ? `<div class="box"><label style="margin-top:0">Booking code<input id="join" value="${esc(s.join_ref)}" placeholder="${esc(p.code)}-AB12" autocomplete="off"></label>${travellerRows(typed, true)}</div>`
+            : `<div class="box">${travellerRows(typed, k === "together")}</div>`) : ""}`).join("")}
+      </section>
+
+      <section class="card">
+        <h2>3 · Room type</h2>
+        <p class="muted">You tell us who shares which room later, before the agency confirms rooms.</p>
+        ${typed.map((t, i) => `<div class="room"><span>${esc(t.name || (i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)))}${t.type && t.type !== "Adult" ? ` · ${t.type.toLowerCase()}` : ""}</span>
+          <select data-i="${i}" data-t="room_type" aria-label="Room type for ${esc(t.name || "traveller " + (i + 1))}"><option value="">Choose</option>${(ROOMS[t.type] || ROOMS.Adult).map((r) => `<option ${t.room_type === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>`).join("")}
+        <p class="muted" style="margin-top:10px">Children share a parent's bed and infants travel on a lap unless you choose a bed or seat.</p>
+      </section>
+
+      ${p.price_per_person != null ? `<section class="card"><h2>Booking total</h2><table class="sum" style="width:100%">
+        <tr><td>${adults.length} adult${adults.length === 1 ? "" : "s"}</td><td>${gbp(adults.length * p.price_per_person)}</td></tr>
+        ${typed.length > adults.length ? `<tr><td>${typed.length - adults.length} child or infant</td><td class="muted">confirmed by the agency</td></tr>` : ""}
+        ${p.deposit_per_person != null ? `<tr class="total"><td>Deposit to pay</td><td>${gbp(typed.length * p.deposit_per_person)}</td></tr>` : ""}
+      </table></section>` : ""}
+      ${errBox()}
+      <p><button class="btn" id="next">Continue to traveller details</button></p>`;
+  }
+
+  function travellerRows(typed, many) {
+    const list = many ? typed : typed.slice(0, 1);
+    return `${list.map((t, i) => `<div class="trow">
+        <label style="margin:0">${i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)}<input data-i="${i}" data-t="name" value="${esc(t.name)}" placeholder="Full name"></label>
+        <label style="margin:0">Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
+        ${i > 0 ? `<button class="x" data-remove="${i}" aria-label="Remove">×</button>` : `<span class="type">${esc(t.type)}</span>`}
+      </div>`).join("")}${many && s.travellers.length < 12 ? `<button class="add" id="add">+ Add a traveller</button>` : ""}`;
+  }
+
+  // Screen 2: steps 4 and 5.
+  const complete = (t, i, type) => t.name.trim() && t.date_of_birth && (type !== "Adult" || (t.email.trim() && t.phone.trim()));
+  function renderDetails() {
+    const p = pkg();
+    const lead = s.travellers[0];
+    header("Traveller details", `Booking for ${lead.name || "you"} · ${s.travellers.length} traveller${s.travellers.length === 1 ? "" : "s"}`);
+    const hasHealth = s.travellers.some((t) => t.medical_note || t.medications || t.allergies || t.mobility);
+    app.innerHTML = `
+      ${progress("Steps 4 and 5 of 5 · Details, emergency contact, declaration", 90)}
+      ${s.travellers.map((t, i) => {
+        const type = typeOf(t.date_of_birth, p.start_date) || "Adult";
+        const who = `${esc(t.name || "Traveller " + (i + 1))}${i === 0 && s.mode !== "join" ? " · lead booker" : ""}`;
+        if (i !== s.open) return `<button class="done-row card" data-open="${i}"><span><b>${esc(t.name || "Traveller " + (i + 1))}</b> · ${type}${t.room_type ? " · " + esc(t.room_type) : ""}</span><span class="st ${complete(t, i, type) ? "ok" : "need"}">${complete(t, i, type) ? "Complete" : "Needs details"}</span></button>`;
+        return `<fieldset><legend>4 · ${who}</legend>
+          <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
+          <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
+          ${type === "Adult" ? `
+          <label>Email <small>your Murshid app invite goes here</small><input type="email" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}"></label>
+          <label>Mobile number <small>you sign in to Murshid with this</small><input type="tel" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="07700 900123" autocomplete="${i === 0 ? "tel" : "off"}"></label>
+          <p class="muted">Any format is fine. We tidy spaces and dialling codes for you.</p>` : `<p class="muted">Children and infants use the lead booker's mobile and have no app account of their own.</p>`}
+          <details ${t.medical_note || t.medications || t.allergies || t.mobility ? "open" : ""}><summary>Health details (optional)</summary>
+            <p class="muted">Shared only with the group leaders who look after you, and only with your consent below.</p>
+            <label>Medical conditions<textarea rows="2" data-i="${i}" data-t="medical_note">${esc(t.medical_note)}</textarea></label>
+            <div class="row2"><label>Medicines<input data-i="${i}" data-t="medications" value="${esc(t.medications)}"></label><label>Allergies<input data-i="${i}" data-t="allergies" value="${esc(t.allergies)}"></label></div>
+            <label>Mobility needs<input data-i="${i}" data-t="mobility" value="${esc(t.mobility)}" placeholder="e.g. wheelchair for long walks"></label>
+          </details>
+        </fieldset>`;
+      }).join("")}
+
+      <section class="card">
+        <h2>5 · Emergency contact</h2>
+        <p class="muted">Someone who is not travelling with you.</p>
+        <div class="row2">
+          <label>Name<input data-e="name" value="${esc(s.emergency.name)}" placeholder="Full name"></label>
+          <label>Relationship<input data-e="relationship" value="${esc(s.emergency.relationship)}" placeholder="e.g. Brother"></label>
+        </div>
+        <label>Mobile number<input type="tel" data-e="phone" value="${esc(s.emergency.phone)}" placeholder="Mobile"></label>
+      </section>
+
+      <section class="card">
+        <h2>Declaration</h2>
+        <p class="muted">${esc(agency.name)} uses these details to arrange your trip. <a href="${PRIVACY}" target="_blank" rel="noopener">Privacy notice</a></p>
+        ${hasHealth ? `<label class="check"><input type="checkbox" id="hc" ${s.health_consent ? "checked" : ""}><span>I agree that the health details above are shared with the group leaders so they can look after us on the trip.</span></label>` : ""}
+        <label class="check"><input type="checkbox" id="dc" ${s.declaration ? "checked" : ""}><span>I confirm the information is true to the best of my knowledge, I have permission to register everyone on this booking, and I have read the privacy notice.</span></label>
+        <div class="hp" aria-hidden="true"><label>Website<input id="website" tabindex="-1" autocomplete="off"></label></div>
+      </section>
+      ${errBox()}
+      <p><button class="btn" id="send" ${busy ? "disabled" : ""}>${busy ? "Sending…" : "Submit booking"}</button></p>
+      <p style="text-align:center"><button class="back" id="back">Back to package and travellers</button></p>
+      <p class="muted" style="text-align:center">You will get your booking code by email, and ${esc(agency.name)} sends the deposit details.</p>`;
+  }
+
+  function renderDone() {
+    header("Booking received", `${esc(agency.name)} · Umrah booking`);
+    app.innerHTML = `<section class="card" style="margin-top:16px;text-align:center">
+      <h2>JazakAllahu khayran</h2>
+      <p class="muted">Your booking code</p>
+      <div class="ref">${esc(done.ref)}</div>
+      <p>${done.count} traveller${done.count === 1 ? "" : "s"} registered for ${esc(done.pkg)}.</p>
+      <p class="muted">A confirmation is on its way to your email. Anyone joining your booking can use this code on this page. ${esc(agency.name)} will confirm your place and send the deposit details. Once the trip is confirmed you will get an invite to the Murshid app.</p>
+    </section>`;
+  }
+
+  function next() {
+    keep(); error = null;
+    const p = pkg();
+    if (s.mode === "join" && !s.join_ref.trim()) error = { message: "Enter the booking code you are joining." };
+    else if (s.travellers.some((t) => !t.name.trim() || !t.date_of_birth)) error = { message: "Add a name and date of birth for every traveller." };
+    else if (s.mode !== "join" && typeOf(s.travellers[0].date_of_birth, p.start_date) !== "Adult") error = { message: "The lead booker must be 12 or over on the travel date." };
+    else if (s.travellers.some((t) => !t.room_type)) error = { message: "Choose a room type for every traveller." };
+    if (error) return render();
+    s.screen = 2; s.open = 0; save(); render(); scrollTo({ top: 0 });
+  }
+
+  async function send() {
+    keep(); error = null;
+    const p = pkg();
+    const missing = s.travellers.findIndex((t) => !complete(t, 0, typeOf(t.date_of_birth, p.start_date) || "Adult"));
+    if (missing >= 0) { s.open = missing; error = { message: `${s.travellers[missing].name || "A traveller"} still needs details.` }; return render(); }
+    if (!s.emergency.name.trim() || !s.emergency.phone.trim()) { error = { message: "Add an emergency contact's name and mobile." }; return render(); }
+    if (!s.declaration) { error = { message: "Please tick the declaration to submit." }; return render(); }
+    busy = true; render();
+    const fields = ["name", "date_of_birth", "phone", "email", "room_type", "medical_note", "medications", "allergies", "mobility"];
+    const body = {
+      code: p.code,
+      join_ref: s.mode === "join" ? s.join_ref.trim() : "",
+      travellers: s.travellers.map((t) => Object.fromEntries(fields.map((f) => [f, String(t[f] || "").trim()]))),
+      emergency: s.emergency,
+      health_consent: !!s.health_consent,
+      declaration: true,
+      website: app.querySelector("#website")?.value || "",
+      started_at: s.startedAt,
+    };
+    try {
+      const res = await fetch(INTAKE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const data = await res.json();
+      busy = false;
+      if (!data.ok) { error = { message: data.message || "The booking could not be sent.", problems: data.problems }; return render(); }
+      done = { ref: data.booking_ref, count: data.travellers, pkg: p.package_name || p.name };
+      try { localStorage.removeItem(KEY); } catch { /* ignore */ }
+      render(); scrollTo({ top: 0 });
+    } catch {
+      busy = false; error = { message: "We couldn't reach the agency. Your answers are saved: check your connection and submit again." }; render();
+    }
+  }
+
+  app.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    keep();
+    if (b.id === "next") next();
+    else if (b.id === "send") send();
+    else if (b.id === "back") { s.screen = 1; error = null; save(); render(); scrollTo({ top: 0 }); }
+    else if (b.id === "add") { s.travellers.push(blank()); save(); render(); }
+    else if (b.dataset.remove) { s.travellers.splice(+b.dataset.remove, 1); save(); render(); }
+    else if (b.dataset.open) { s.open = +b.dataset.open; render(); }
+  });
+  app.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.name === "mode") { keep(); s.mode = t.value; if (s.mode === "solo") s.travellers = s.travellers.slice(0, 1); save(); return render(); }
+    keep();
+    // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
+    if (t.id === "pick" || t.dataset.t === "date_of_birth" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
+  });
+  app.addEventListener("input", () => keep());
+
+  load();
+}
+</script>
+</body>
+</html>
