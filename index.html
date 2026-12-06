@@ -116,7 +116,10 @@ a{color:var(--teal2)}
       const res = await fetch(`${INTAKE}?agency=${encodeURIComponent(AGENCY)}`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.message || "This agency link is not valid.");
-      agency = data.agency; packages = data.packages || [];
+      agency = data.agency;
+      // Only trips that have not started yet can be booked.
+      const today = new Date().toLocaleDateString("en-CA");
+      packages = (data.packages || []).filter((p) => !p.start_date || p.start_date > today);
       if (!pkg()) s.pick = packages[0]?.code || "";
       document.getElementById("kicker").innerHTML = `${agency.logo ? `<img src="${esc(agency.logo)}" alt="">` : ""}${esc(agency.name)} · Umrah booking`;
       document.title = `${agency.name} · Book your Umrah`;
