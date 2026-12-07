@@ -16,11 +16,12 @@ html,body{max-width:100%;overflow-x:hidden}
 .card{max-width:100%;overflow-wrap:anywhere}
 body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
-header{background:var(--teal);color:#fff;padding:22px 0 24px}
+header{background:var(--teal);color:#fff;padding:32px 0 34px;border-bottom:3px solid #c9a45c}
+@media(max-width:480px){header{padding:22px 0 24px}}
 header .hd{display:flex;align-items:center;gap:16px}
 header .hd img{width:96px;height:96px;object-fit:contain;border-radius:18px;background:#fff;padding:6px;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 2px 8px rgba(0,0,0,.18);flex:none}
 @media(max-width:480px){header .hd img{width:76px;height:76px;border-radius:14px}}
-header .kicker{font-size:14px;opacity:.85;overflow-wrap:anywhere}
+header .kicker{font-size:16px;font-weight:600;letter-spacing:.01em;overflow-wrap:anywhere}
 header h1{font-size:clamp(26px,6vw,32px);line-height:1.15;margin:6px 0 4px}
 header p{margin:0;opacity:.85;font-size:15px}
 .progress{margin:18px 0 14px;font-size:14px;color:var(--muted)}
@@ -129,7 +130,7 @@ a{color:var(--teal2)}
       const today = new Date().toLocaleDateString("en-CA");
       packages = (data.packages || []).filter((p) => !p.start_date || p.start_date > today).map((p) => ({ ...p, price_per_person: p.price_pence / 100, deposit_per_person: p.deposit_pence / 100 }));
       if (!pkg()) s.pick = packages[0]?.code || "";
-      document.getElementById("kicker").textContent = `${agency.name} · Umrah booking`;
+      document.getElementById("kicker").textContent = agency.name;
       if (agency.logo) { const l = document.getElementById("logo"); l.src = agency.logo; l.alt = agency.name; l.hidden = false; }
       document.title = `${agency.name} · Book your Umrah`;
       render();
