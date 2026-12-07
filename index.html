@@ -14,8 +14,10 @@
 body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
 header{background:var(--teal);color:#fff;padding:22px 0 24px}
-header .kicker{font-size:14px;opacity:.85;display:flex;align-items:center;gap:8px}
-header .kicker img{height:22px;width:auto;border-radius:4px}
+header .hd{display:flex;align-items:center;gap:16px}
+header .hd img{width:64px;height:64px;object-fit:contain;border-radius:12px;background:#fff;flex:none}
+@media(max-width:480px){header .hd img{width:48px;height:48px;border-radius:10px}}
+header .kicker{font-size:14px;opacity:.85;overflow-wrap:anywhere}
 header h1{font-size:clamp(26px,6vw,32px);line-height:1.15;margin:6px 0 4px}
 header p{margin:0;opacity:.85;font-size:15px}
 .progress{margin:18px 0 14px;font-size:14px;color:var(--muted)}
@@ -64,17 +66,20 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal2);font-weight:60
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 .ref{font-size:32px;font-weight:700;letter-spacing:.03em;color:var(--teal);margin:6px 0}
 a{color:var(--teal2)}
-.foot{font-size:13px;color:var(--muted);text-align:center;margin:18px 0 40px}
+.foot{font-size:13px;color:var(--muted);text-align:center;margin:18px auto 40px}
 @media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}.room{grid-template-columns:minmax(0,1fr) 140px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="wrap">
-    <div class="kicker" id="kicker">Umrah booking</div>
-    <h1 id="h1">Book your Umrah</h1>
-    <p id="sub">Saved as you go</p>
+  <div class="wrap hd">
+    <img id="logo" alt="" hidden>
+    <div>
+      <div class="kicker" id="kicker">Umrah booking</div>
+      <h1 id="h1">Book your Umrah</h1>
+      <p id="sub">Saved as you go</p>
+    </div>
   </div>
 </header>
 <main class="wrap" id="app"><div class="card" style="margin-top:16px"><p class="muted">Loading packages…</p></div></main>
@@ -121,15 +126,8 @@ a{color:var(--teal2)}
       const today = new Date().toLocaleDateString("en-CA");
       packages = (data.packages || []).filter((p) => !p.start_date || p.start_date > today).map((p) => ({ ...p, price_per_person: p.price_pence / 100, deposit_per_person: p.deposit_pence / 100 }));
       if (!pkg()) s.pick = packages[0]?.code || "";
-      document.getElementById("kicker").innerHTML = `${agency.logo ? `<img src="${esc(agency.logo)}" alt="">` : ""}${esc(agency.name)} · Umrah booking`;
-      if (agency.banner) {
-        // The agency banner sits behind the header, darkened so the text stays readable.
-        const h = document.querySelector("header");
-        h.style.backgroundImage = `linear-gradient(rgba(15,76,69,.72),rgba(15,76,69,.72)),url(${JSON.stringify(agency.banner)})`;
-        h.style.backgroundSize = "cover";
-        h.style.backgroundPosition = "center";
-        h.style.padding = "40px 0 44px";
-      }
+      document.getElementById("kicker").textContent = `${agency.name} · Umrah booking`;
+      if (agency.logo) { const l = document.getElementById("logo"); l.src = agency.logo; l.alt = agency.name; l.hidden = false; }
       document.title = `${agency.name} · Book your Umrah`;
       render();
     } catch (e) {
