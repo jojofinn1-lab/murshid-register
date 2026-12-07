@@ -82,7 +82,7 @@ a{color:var(--teal2)}
     <div>
       <div class="kicker" id="kicker">Umrah booking</div>
       <h1 id="h1">Book your Umrah</h1>
-      <p id="sub">Saved as you go</p>
+      <p id="sub" hidden></p>
     </div>
   </div>
 </header>
@@ -151,7 +151,10 @@ a{color:var(--teal2)}
     save();
   }
 
-  const header = (h, sub) => { document.getElementById("h1").textContent = h; document.getElementById("sub").textContent = sub; };
+  const header = (h, sub) => { document.getElementById("h1").textContent = h; const el = document.getElementById("sub"); el.textContent = sub || ""; el.hidden = !sub; };
+  // The "saved" note shows only once someone starts typing.
+  let typed = false;
+  const SAVED_NOTE = "Saved on this device as you go";
   const progress = (label, pct) => `<div class="progress">${label}<div class="bar"><i style="width:${pct}%"></i></div></div>`;
   const errBox = () => (error ? `<div class="err" role="alert">${esc(error.message)}${error.problems ? `<ul>${error.problems.map((p) => `<li><b>${esc(p.name || "Traveller " + (p.index + 1))}:</b> ${esc(p.problems.join(", "))}</li>`).join("")}</ul>` : ""}</div>` : "");
 
@@ -163,7 +166,7 @@ a{color:var(--teal2)}
 
   // Screen 1: steps 1 to 3.
   function renderTrip() {
-    header("Book your Umrah", "Opened from the agency's link · saved as you go");
+    header("Book your Umrah", typed ? SAVED_NOTE : "");
     const p = pkg(), n = nights(p.start_date, p.end_date);
     const typed = s.travellers.map((t) => ({ ...t, type: typeOf(t.date_of_birth, p.start_date) }));
     const adults = typed.filter((t) => t.type === "Adult");
@@ -218,7 +221,7 @@ a{color:var(--teal2)}
   function renderDetails() {
     const p = pkg();
     const lead = s.travellers[0];
-    header("Traveller details", `Booking for ${lead.name || "you"} · ${s.travellers.length} traveller${s.travellers.length === 1 ? "" : "s"}`);
+    header("Traveller details", `Booking for ${lead.name || "you"} · ${s.travellers.length} traveller${s.travellers.length === 1 ? "" : "s"}${typed ? " · saved on this device as you go" : ""}`);
     const hasHealth = s.travellers.some((t) => t.medical_note || t.medications || t.allergies || t.mobility);
     app.innerHTML = `
       ${progress("Steps 4 and 5 of 5 · Details, emergency contact, declaration", 90)}
@@ -348,7 +351,10 @@ a{color:var(--teal2)}
     // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
     if (t.id === "pick" || t.dataset.t === "date_of_birth" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
   });
-  app.addEventListener("input", () => keep());
+  app.addEventListener("input", () => {
+    keep();
+    if (!typed) { typed = true; const el = document.getElementById("sub"); if (el.hidden) { el.textContent = SAVED_NOTE; el.hidden = false; } else if (!el.textContent.includes("saved")) el.textContent += " · saved on this device as you go"; }
+  });
 
   load();
 }
