@@ -37,6 +37,7 @@ input:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:3px soli
 a{color:var(--teal2)}
 .foot{font-size:13px;color:var(--muted);text-align:center;margin:18px 0 40px}
 @media(max-width:520px){.row2{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bad{display:block;color:#9A3A26;font-size:13px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -52,28 +53,32 @@ a{color:var(--teal2)}
 
 <script>
 {
+  // Sends one application to Murshid (POST /intake/agency, Build Spec Intake).
   const INTAKE = "https://remarkable-umrah-flow-go.base44.app/intake/agency";
+  const TERMS_VERSION = "platform-v1";
   const KEY = "murshid-partner";
   const app = document.getElementById("app");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const params = new URLSearchParams(location.search);
+  const TYPES = ["Umrah", "Hajj", "Other"];
+  const FIELDS = ["company_name", "legal_name", "country", "website", "contact_name", "contact_email", "contact_phone", "pilgrims_per_year", "atol_number", "licences", "pilot_code"];
 
-  const FIELDS = ["trading_name", "legal_name", "company_number", "address", "website", "contact_name", "contact_role", "contact_email", "contact_mobile", "atol_number", "saudi_accreditation", "ico_number", "billing_email", "billing_address", "vat_number", "pilot_code"];
-  let s = { pilot: !!params.get("pilot"), terms: false, startedAt: Date.now() };
-  FIELDS.forEach((f) => (s[f] = ""));
-  if (params.get("pilot")) s.pilot_code = params.get("pilot");
-  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) s = { ...s, ...saved, startedAt: Date.now() }; } catch { /* no storage */ }
+  let s = { trip_types: ["Umrah"], terms: false, startedAt: new Date().toISOString(), country: "United Kingdom" };
+  FIELDS.forEach((f) => { if (s[f] === undefined) s[f] = ""; });
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) s = { ...s, ...saved, startedAt: new Date().toISOString() }; } catch { /* no storage */ }
+  if (params.get("pilot")) s.pilot_code = params.get("pilot").toUpperCase();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* blocked */ } };
-  let busy = false, error = "", done = null;
+  const requestKey = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
+  let busy = false, error = "", fields = {}, done = null;
 
-  const field = (f, label, opts = {}) => `<label>${label}${opts.hint ? ` <small>${opts.hint}</small>` : ""}<input data-f="${f}" type="${opts.type || "text"}" value="${esc(s[f])}" ${opts.ph ? `placeholder="${esc(opts.ph)}"` : ""} ${opts.ac ? `autocomplete="${opts.ac}"` : ""}></label>`;
+  const bad = (f) => (fields[f] ? `<small class="bad">${esc(fields[f])}</small>` : "");
+  const field = (f, label, opts = {}) => `<label>${label}${opts.hint ? ` <small>${opts.hint}</small>` : ""}<input data-f="${f}" type="${opts.type || "text"}" value="${esc(s[f])}" ${opts.ph ? `placeholder="${esc(opts.ph)}"` : ""} ${opts.ac ? `autocomplete="${opts.ac}"` : ""}>${bad(f)}</label>`;
 
   function render() {
     if (done) {
       app.innerHTML = `<section class="card" style="margin-top:16px;text-align:center">
-        <h2>Application received</h2>
-        <p>Thank you, ${esc(s.contact_name.split(" ")[0] || "")}. ${done.pilot ? "You're down for the Murshid pilot." : ""}</p>
-        <p class="hint">The Murshid team reviews every application. Once approved, ${esc(s.contact_email)} gets an invite to set up ${esc(s.trading_name)}: terms, billing, your logo, your registration link and your staff.</p>
+        <h2>Thank you. Murshid reviews applications within 3 working days.</h2>
+        <p class="hint">We have emailed ${esc(s.contact_email)}. Once approved, you get an invite to set up ${esc(s.company_name)}: terms, billing, licences, your logo, your registration link and your staff.</p>
       </section>`;
       return;
     }
@@ -81,74 +86,56 @@ a{color:var(--teal2)}
       <div class="steps"><div><b>1 Apply</b>this form</div><div><b>2 Review</b>by Murshid</div><div><b>3 Set up</b>terms, billing, branding</div><div><b>4 Go live</b>your registration link</div></div>
 
       <section class="card">
-        <h2>Pilot</h2>
-        <label class="check"><input type="checkbox" id="pilot" ${s.pilot ? "checked" : ""}><span>We are joining the Murshid pilot</span></label>
-        ${s.pilot ? `${field("pilot_code", "Pilot code", { hint: "from your Murshid invitation" })}<div class="notice">Pilot agencies use Murshid free for an agreed period. The end date, limits and paid terms are confirmed with you before you go live.</div>` : ""}
-      </section>
-
-      <section class="card">
         <h2>Your company</h2>
-        ${field("trading_name", "Trading name", { ph: "e.g. Taqwa Umrah", ac: "organization" })}
-        ${field("legal_name", "Registered company name", { ph: "e.g. Taqwa Travel Ltd" })}
-        <div class="row2">${field("company_number", "Companies House number")}${field("website", "Website", { type: "url", ph: "https://" })}</div>
-        <label>Registered address<textarea data-f="address" rows="2">${esc(s.address)}</textarea></label>
+        ${field("company_name", "Company name", { ph: "e.g. Taqwa Umrah", ac: "organization" })}
+        ${field("legal_name", "Legal name", { ph: "e.g. Taqwa Travel Ltd" })}
+        <div class="row2">${field("country", "Country", { ac: "country-name" })}${field("website", "Website", { type: "url", ph: "https://" })}</div>
+        <label>Trip types${TYPES.map((t) => `<span class="check" style="display:inline-flex;margin-right:16px"><input type="checkbox" data-type="${t}" ${s.trip_types.includes(t) ? "checked" : ""}><span>${t}</span></span>`).join("")}${bad("trip_types")}</label>
+        ${field("pilgrims_per_year", "Pilgrims a year", { type: "number", ph: "e.g. 400" })}
       </section>
 
       <section class="card">
         <h2>Main contact</h2>
         <p class="hint">Becomes your first agency admin in Murshid.</p>
-        <div class="row2">${field("contact_name", "Full name", { ac: "name" })}${field("contact_role", "Role", { ph: "e.g. Director" })}</div>
-        <div class="row2">${field("contact_email", "Work email", { type: "email", ac: "email" })}${field("contact_mobile", "Mobile", { type: "tel", ac: "tel" })}</div>
+        ${field("contact_name", "Contact name", { ac: "name" })}
+        <div class="row2">${field("contact_email", "Contact email", { type: "email", ac: "email" })}${field("contact_phone", "Contact phone", { type: "tel", ac: "tel" })}</div>
       </section>
 
       <section class="card">
         <h2>Licences</h2>
-        <p class="hint">Needed before you go live. Add what you have now; you can complete the rest during set-up.</p>
-        ${field("atol_number", "ATOL number", { hint: "required for packages with flights" })}
-        ${field("saudi_accreditation", "Saudi Ministry of Hajj and Umrah accreditation", { hint: "approval or licence number" })}
-        ${field("ico_number", "ICO registration number", { hint: "UK data protection" })}
+        <p class="hint">Add what you have now; you can complete the rest during set-up.</p>
+        ${field("atol_number", "ATOL number")}
+        ${field("licences", "Other licences", { hint: "for example your Saudi Umrah authorisation" })}
+        ${field("pilot_code", "Pilot code", { hint: "only if Murshid gave you one" })}
       </section>
 
       <section class="card">
-        <h2>Billing</h2>
-        <p class="hint">Murshid invoices a fee per adult when you submit a group's final list.</p>
-        ${field("billing_email", "Billing email", { type: "email", hint: "where invoices go" })}
-        <label>Billing address <small>if different from registered</small><textarea data-f="billing_address" rows="2">${esc(s.billing_address)}</textarea></label>
-        ${field("vat_number", "VAT number", { hint: "if registered" })}
-      </section>
-
-      <section class="card">
-        <label class="check"><input type="checkbox" id="terms" ${s.terms ? "checked" : ""}><span>I am authorised to apply for <span id="tn">${esc(s.trading_name || "this company")}</span>, and the details are correct. Murshid's terms and data processing agreement are shared for acceptance during set-up.</span></label>
-        <div class="hp" aria-hidden="true"><label>Website address<input id="website2" tabindex="-1" autocomplete="off"></label></div>
+        <label class="check"><input type="checkbox" id="terms" ${s.terms ? "checked" : ""}><span>I accept Murshid's platform terms and data processing agreement, and I am authorised to apply for this company.</span></label>${bad("terms")}
+        <div class="hp" aria-hidden="true"><label>Leave empty<input id="trap" tabindex="-1" autocomplete="off"></label></div>
         ${error ? `<div class="err" role="alert">${esc(error)}</div>` : ""}
-        <p style="margin-top:16px"><button class="btn" id="send" ${busy ? "disabled" : ""}>${busy ? "Sending…" : "Send application"}</button></p>
+        <p style="margin-top:16px"><button class="btn" id="send" ${busy ? "disabled" : ""}>${busy ? "Sending…" : "Send"}</button></p>
       </section>`;
   }
 
   function keep() {
     app.querySelectorAll("[data-f]").forEach((el) => (s[el.dataset.f] = el.value));
-    const p = app.querySelector("#pilot"); if (p) s.pilot = p.checked;
+    const types = [...app.querySelectorAll("[data-type]")]; if (types.length) s.trip_types = types.filter((el) => el.checked).map((el) => el.dataset.type);
     const t = app.querySelector("#terms"); if (t) s.terms = t.checked;
     save();
   }
 
   async function send() {
-    keep(); error = "";
-    const need = [["trading_name", "trading name"], ["legal_name", "registered company name"], ["contact_name", "contact name"], ["contact_email", "contact email"], ["contact_mobile", "contact mobile"]].filter(([f]) => !String(s[f]).trim());
-    if (need.length) error = `Please add the ${need.map(([, l]) => l).join(", ")}.`;
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.contact_email.trim())) error = "The contact email doesn't look right.";
-    else if (s.pilot && !s.pilot_code.trim()) error = "Add the pilot code from your invitation, or untick the pilot box.";
-    else if (!s.terms) error = "Please tick the confirmation to send.";
-    if (error) return render();
+    keep(); error = ""; fields = {};
+    if (!s.terms) { error = "Please tick the terms to send."; return render(); }
     busy = true; render();
     const body = Object.fromEntries(FIELDS.map((f) => [f, String(s[f] || "").trim()]));
-    Object.assign(body, { pilot: !!s.pilot, website_hp: app.querySelector("#website2")?.value || "", started_at: s.startedAt });
+    Object.assign(body, { request_key: requestKey, pilgrims_per_year: Number(s.pilgrims_per_year) || 0, trip_types: s.trip_types, terms: true, terms_version: TERMS_VERSION, trap: document.getElementById("trap")?.value || "", started_at: s.startedAt });
     try {
       const res = await fetch(INTAKE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       busy = false;
-      if (!res.ok || !data.ok) { error = data.message || "Applications aren't open yet. Your answers are saved: please try again later."; return render(); }
-      done = { pilot: !!s.pilot };
+      if (!data.ok) { error = data.message || "The application could not be sent. Please try again later."; fields = data.fields || {}; return render(); }
+      done = { ref: data.application_ref };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
     } catch {
@@ -157,8 +144,8 @@ a{color:var(--teal2)}
   }
 
   app.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b && b.id === "send") send(); });
-  app.addEventListener("change", (e) => { keep(); if (e.target.id === "pilot") render(); });
-  app.addEventListener("input", (e) => { keep(); if (e.target.dataset.f === "trading_name") { const tn = app.querySelector("#tn"); if (tn) tn.textContent = s.trading_name || "this company"; } });
+  app.addEventListener("change", () => keep());
+  app.addEventListener("input", () => keep());
   render();
 }
 </script>
