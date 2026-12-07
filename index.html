@@ -119,9 +119,17 @@ a{color:var(--teal2)}
       agency = data.agency;
       // Only trips that have not started yet can be booked.
       const today = new Date().toLocaleDateString("en-CA");
-      packages = (data.packages || []).filter((p) => !p.start_date || p.start_date > today).map((p) => ({ ...p, price_per_person: p.price_pence / 100, deposit_per_person: p.deposit_pence / 100 }));
+      packages = (data.packages || []).filter((p) => !p.start_date || p.start_date > today);
       if (!pkg()) s.pick = packages[0]?.code || "";
       document.getElementById("kicker").innerHTML = `${agency.logo ? `<img src="${esc(agency.logo)}" alt="">` : ""}${esc(agency.name)} · Umrah booking`;
+      if (agency.banner) {
+        // The agency banner sits behind the header, darkened so the text stays readable.
+        const h = document.querySelector("header");
+        h.style.backgroundImage = `linear-gradient(rgba(15,76,69,.72),rgba(15,76,69,.72)),url(${JSON.stringify(agency.banner)})`;
+        h.style.backgroundSize = "cover";
+        h.style.backgroundPosition = "center";
+        h.style.padding = "40px 0 44px";
+      }
       document.title = `${agency.name} · Book your Umrah`;
       render();
     } catch (e) {
@@ -159,13 +167,12 @@ a{color:var(--teal2)}
     const adults = typed.filter((t) => t.type === "Adult");
     app.innerHTML = `
       ${progress("Steps 1 to 3 of 5 · Package, travellers, room type", 55)}
-      <section class="card"><p class="muted" style="margin:0">${esc(agency.legal_name || agency.name)}${agency.atol_number ? ` · ATOL ${esc(agency.atol_number)}` : ""}${agency.licences ? ` · ${esc(agency.licences)}` : ""}<br>${agency.booking_terms_url ? `<a href="${esc(agency.booking_terms_url)}" target="_blank" rel="noopener">Booking terms</a>` : ""}${agency.privacy_url ? ` · <a href="${esc(agency.privacy_url)}" target="_blank" rel="noopener">Privacy notice</a>` : ""}</p></section>
       <section class="card">
         <h2>1 · Your package</h2>
         <label>Package<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.package_name || x.name)} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
-        <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places_left ? ` · ${p.places_left} places left` : ""}</p>
-        ${p.price_per_person != null ? `<table class="prices"><tr><td>Price per adult</td><td><b>${gbp(p.price_per_person)}</b></td></tr><tr><td class="muted">Children and infants</td><td class="muted">${p.price_note ? esc(p.price_note) : "confirmed by the agency"}</td></tr></table>` : ""}
-        ${p.deposit_per_person != null ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} per adult, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
+        <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places ? ` · ${p.places} places` : ""}</p>
+        ${p.price_per_person != null ? `<table class="prices"><tr><td>Price per adult</td><td><b>${gbp(p.price_per_person)}</b></td></tr><tr><td class="muted">Children and infants</td><td class="muted">confirmed by the agency</td></tr></table>` : ""}
+        ${p.deposit_per_person != null ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} per person, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
       </section>
 
       <section class="card">
@@ -188,7 +195,7 @@ a{color:var(--teal2)}
       ${p.price_per_person != null ? `<section class="card"><h2>Booking total</h2><table class="sum" style="width:100%">
         <tr><td>${adults.length} adult${adults.length === 1 ? "" : "s"}</td><td>${gbp(adults.length * p.price_per_person)}</td></tr>
         ${typed.length > adults.length ? `<tr><td>${typed.length - adults.length} child or infant</td><td class="muted">confirmed by the agency</td></tr>` : ""}
-        ${p.deposit_per_person != null ? `<tr class="total"><td>Deposit to pay</td><td>${gbp(adults.length * p.deposit_per_person)}</td></tr>` : ""}
+        ${p.deposit_per_person != null ? `<tr class="total"><td>Deposit to pay</td><td>${gbp(typed.length * p.deposit_per_person)}</td></tr>` : ""}
       </table></section>` : ""}
       ${errBox()}
       <p><button class="btn" id="next">Continue to traveller details</button></p>`;
@@ -244,9 +251,9 @@ a{color:var(--teal2)}
 
       <section class="card">
         <h2>Declaration</h2>
-        <p class="muted">${esc(agency.name)} uses these details to arrange your trip. <a href="${esc(agency.booking_terms_url || PRIVACY)}" target="_blank" rel="noopener">Booking terms</a> · <a href="${esc(agency.privacy_url || PRIVACY)}" target="_blank" rel="noopener">Privacy notice</a></p>
+        <p class="muted">${esc(agency.name)} uses these details to arrange your trip. <a href="${PRIVACY}" target="_blank" rel="noopener">Privacy notice</a></p>
         ${hasHealth ? `<label class="check"><input type="checkbox" id="hc" ${s.health_consent ? "checked" : ""}><span>I agree that the health details above are shared with the group leaders so they can look after us on the trip.</span></label>` : ""}
-        <label class="check"><input type="checkbox" id="dc" ${s.declaration ? "checked" : ""}><span>I confirm the information is true to the best of my knowledge, I have permission to register everyone on this booking, and I accept the booking terms and have read the privacy notice.</span></label>
+        <label class="check"><input type="checkbox" id="dc" ${s.declaration ? "checked" : ""}><span>I confirm the information is true to the best of my knowledge, I have permission to register everyone on this booking, and I have read the privacy notice.</span></label>
         <div class="hp" aria-hidden="true"><label>Website<input id="website" tabindex="-1" autocomplete="off"></label></div>
       </section>
       ${errBox()}
@@ -283,36 +290,24 @@ a{color:var(--teal2)}
     const missing = s.travellers.findIndex((t) => !complete(t, 0, typeOf(t.date_of_birth, p.start_date) || "Adult"));
     if (missing >= 0) { s.open = missing; error = { message: `${s.travellers[missing].name || "A traveller"} still needs details.` }; return render(); }
     if (!s.emergency.name.trim() || !s.emergency.phone.trim()) { error = { message: "Add an emergency contact's name and mobile." }; return render(); }
-    if (!s.declaration) { error = { message: "Please tick to accept the booking terms." }; return render(); }
+    if (!s.declaration) { error = { message: "Please tick the declaration to submit." }; return render(); }
     busy = true; render();
-    const tidy = (v) => String(v || "").trim();
+    const fields = ["name", "date_of_birth", "phone", "email", "room_type", "medical_note", "medications", "allergies", "mobility"];
     const body = {
-      request_key: s.requestKey || (s.requestKey = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random())),
       code: p.code,
-      join_ref: s.mode === "join" ? s.join_ref.trim() : null,
-      travellers: s.travellers.map((t) => {
-        const h = { medical_note: tidy(t.medical_note), medications: tidy(t.medications), allergies: tidy(t.allergies), mobility: tidy(t.mobility) };
-        return { name: tidy(t.name), date_of_birth: t.date_of_birth, phone: tidy(t.phone), email: tidy(t.email), room_type: t.room_type, health: Object.values(h).some(Boolean) ? h : null };
-      }),
+      join_ref: s.mode === "join" ? s.join_ref.trim() : "",
+      travellers: s.travellers.map((t) => Object.fromEntries(fields.map((f) => [f, String(t[f] || "").trim()]))),
       emergency: s.emergency,
       health_consent: !!s.health_consent,
-      terms: true,
+      declaration: true,
       website: app.querySelector("#website")?.value || "",
-      started_at: new Date(s.startedAt).toISOString(),
+      started_at: s.startedAt,
     };
-    save();
     try {
       const res = await fetch(INTAKE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json();
       busy = false;
-      if (!data.ok) {
-        // fields come as travellers.<i>.<field>; group them under each traveller
-        const by = {};
-        Object.entries(data.fields || {}).forEach(([k, v]) => { const m = k.match(/^travellers\.(\d+)\./); const i = m ? +m[1] : -1; (by[i] = by[i] || []).push(v); });
-        const problems = Object.entries(by).map(([i, list]) => ({ index: +i, name: +i >= 0 ? s.travellers[+i]?.name : "Booking", problems: list }));
-        error = { message: data.message || "The booking could not be sent.", problems: problems.length ? problems : null }; return render();
-      }
-      s.requestKey = null;
+      if (!data.ok) { error = { message: data.message || "The booking could not be sent.", problems: data.problems }; return render(); }
       done = { ref: data.booking_ref, count: data.travellers, pkg: p.package_name || p.name };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
