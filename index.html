@@ -200,7 +200,7 @@ a{color:var(--teal2)}
 
       ${p.price_per_person != null ? `<section class="card"><h2>Booking total</h2><table class="sum" style="width:100%">
         <tr><td>${adults.length} adult${adults.length === 1 ? "" : "s"}</td><td>${gbp(adults.length * p.price_per_person)}</td></tr>
-        ${typed.length > adults.length ? `<tr><td>${typed.length - adults.length} child or infant</td><td class="muted">confirmed by the agency</td></tr>` : ""}
+        ${typed.some((t) => t.type && t.type !== "Adult") ? `<tr><td>${typed.filter((t) => t.type && t.type !== "Adult").length} child or infant</td><td class="muted">confirmed by the agency</td></tr>` : ""}
         ${p.deposit_per_person != null ? `<tr class="total"><td>Deposit to pay</td><td>${gbp(adults.length * p.deposit_per_person)}</td></tr>` : ""}
       </table></section>` : ""}
       ${errBox()}
