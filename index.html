@@ -86,7 +86,7 @@ a{color:var(--teal2)}
     </div>
   </div>
 </header>
-<main class="wrap" id="app"><div class="card" style="margin-top:16px"><p class="muted">Loading packages…</p></div></main>
+<main class="wrap" id="app"><div class="card" style="margin-top:16px"><p class="muted">Loading trips…</p></div></main>
 <p class="foot wrap">Your details go to your travel agency through Murshid, the platform that runs your trip.</p>
 
 <script>
@@ -135,7 +135,7 @@ a{color:var(--teal2)}
       document.title = `${agency.name} · Book your Umrah`;
       render();
     } catch (e) {
-      app.innerHTML = `<div class="card" style="margin-top:16px"><h2>We couldn't load the packages</h2><p class="muted">${esc(e.message || "Check your connection and try again.")}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;
+      app.innerHTML = `<div class="card" style="margin-top:16px"><h2>We couldn't load the trips</h2><p class="muted">${esc(e.message || "Check your connection and try again.")}</p><button class="btn" onclick="location.reload()">Try again</button></div>`;
     }
   }
 
@@ -160,7 +160,7 @@ a{color:var(--teal2)}
 
   function render() {
     if (done) return renderDone();
-    if (!packages.length) { app.innerHTML = `<div class="card" style="margin-top:16px"><h2>No packages open right now</h2><p class="muted">Please check back later or contact ${esc(agency.name)}.</p></div>`; return; }
+    if (!packages.length) { app.innerHTML = `<div class="card" style="margin-top:16px"><h2>No trips open right now</h2><p class="muted">Please check back later or contact ${esc(agency.name)}.</p></div>`; return; }
     s.screen === 2 ? renderDetails() : renderTrip();
   }
 
@@ -171,11 +171,11 @@ a{color:var(--teal2)}
     const typed = s.travellers.map((t) => ({ ...t, type: typeOf(t.date_of_birth, p.start_date) }));
     const adults = typed.filter((t) => t.type === "Adult");
     app.innerHTML = `
-      ${progress("Steps 1 to 3 of 5 · Package, travellers, room type", 55)}
+      ${progress("Steps 1 to 3 of 5 · Trip, travellers, room type", 55)}
       <section class="card"><p class="muted" style="margin:0">${esc(agency.legal_name || agency.name)}${agency.atol_number ? ` · ATOL ${esc(agency.atol_number)}` : ""}${agency.licences ? ` · ${esc(agency.licences)}` : ""}<br>${agency.booking_terms_url ? `<a href="${esc(agency.booking_terms_url)}" target="_blank" rel="noopener">Booking terms</a>` : ""}${agency.privacy_url ? ` · <a href="${esc(agency.privacy_url)}" target="_blank" rel="noopener">Privacy notice</a>` : ""}</p></section>
       <section class="card">
-        <h2>1 · Your package</h2>
-        <label>Package<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.package_name || x.name)} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
+        <h2>1 · Choose your trip</h2>
+        <label>Trip<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.name)}${x.package_name ? ` · ${esc(x.package_name)}` : ""} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
         <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places_left ? ` · ${p.places_left} places left` : ""}</p>
         ${p.price_per_person != null ? `<table class="prices"><tr><td>Price per adult</td><td><b>${gbp(p.price_per_person)}</b></td></tr><tr><td class="muted">Children and infants</td><td class="muted">${p.price_note ? esc(p.price_note) : "confirmed by the agency"}</td></tr></table>` : ""}
         ${p.deposit_per_person != null ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} per adult, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
@@ -183,10 +183,10 @@ a{color:var(--teal2)}
 
       <section class="card">
         <h2>2 · Who is travelling</h2>
-        ${[["solo", "Just me"], ["together", "Travelling together (I am the lead booker)"], ["join", "Joining someone's booking (enter their code)"]].map(([k, l]) => `
+        ${[["solo", "Just me"], ["together", "Travelling together (I am the lead booker)"], ["join", "Joining someone's booking (enter their booking reference)"]].map(([k, l]) => `
           <label class="radio"><input type="radio" name="mode" value="${k}" ${s.mode === k ? "checked" : ""}><span>${l}</span></label>
           ${s.mode === k ? (k === "join"
-            ? `<div class="box"><label style="margin-top:0">Booking code<input id="join" value="${esc(s.join_ref)}" placeholder="${esc(p.code)}-AB12" autocomplete="off"></label>${travellerRows(typed, true)}</div>`
+            ? `<div class="box"><label style="margin-top:0">Booking reference<input id="join" value="${esc(s.join_ref)}" placeholder="${esc(p.code)}-AB12" autocomplete="off"></label>${travellerRows(typed, true)}</div>`
             : `<div class="box">${travellerRows(typed, k === "together")}</div>`) : ""}`).join("")}
       </section>
 
@@ -233,7 +233,7 @@ a{color:var(--teal2)}
           <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
           <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
           ${type === "Adult" ? `
-          <label>Email <small>your Murshid app invite goes here</small><input type="email" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}"></label>
+          <label>Email <small>your Murshid Pilgrim app invite goes here</small><input type="email" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}"></label>
           <label>Mobile number <small>you sign in to Murshid with this</small><input type="tel" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="07700 900123" autocomplete="${i === 0 ? "tel" : "off"}"></label>
           <p class="muted">Any format is fine. We tidy spaces and dialling codes for you.</p>` : `<p class="muted">Children and infants use the lead booker's mobile and have no app account of their own.</p>`}
           <details ${t.medical_note || t.medications || t.allergies || t.mobility ? "open" : ""}><summary>Health details (optional)</summary>
@@ -264,25 +264,25 @@ a{color:var(--teal2)}
       </section>
       ${errBox()}
       <p><button class="btn" id="send" ${busy ? "disabled" : ""}>${busy ? "Sending…" : "Submit booking"}</button></p>
-      <p style="text-align:center"><button class="back" id="back">Back to package and travellers</button></p>
-      <p class="muted" style="text-align:center">You will get your booking code by email, and ${esc(agency.name)} sends the deposit details.</p>`;
+      <p style="text-align:center"><button class="back" id="back">Back to trip and travellers</button></p>
+      <p class="muted" style="text-align:center">You will get your booking reference by email, and ${esc(agency.name)} sends the deposit details.</p>`;
   }
 
   function renderDone() {
     header("Booking received", `${esc(agency.name)} · Umrah booking`);
     app.innerHTML = `<section class="card" style="margin-top:16px;text-align:center">
       <h2>JazakAllahu khayran</h2>
-      <p class="muted">Your booking code</p>
+      <p class="muted">Your booking reference</p>
       <div class="ref">${esc(done.ref)}</div>
       <p>${done.count} traveller${done.count === 1 ? "" : "s"} registered for ${esc(done.pkg)}.</p>
-      <p class="muted">A confirmation is on its way to your email. Anyone joining your booking can use this code on this page. ${esc(agency.name)} will confirm your place and send the deposit details. Once the trip is confirmed you will get an invite to the Murshid app.</p>
+      <p class="muted">A confirmation is on its way to your email. Anyone joining your booking can use this reference on this page. ${esc(agency.name)} will confirm your place and send the deposit details. Once the trip is confirmed you will get an invite to the Murshid Pilgrim app.</p>
     </section>`;
   }
 
   function next() {
     keep(); error = null;
     const p = pkg();
-    if (s.mode === "join" && !s.join_ref.trim()) error = { message: "Enter the booking code you are joining." };
+    if (s.mode === "join" && !s.join_ref.trim()) error = { message: "Enter the booking reference you are joining." };
     else if (s.travellers.some((t) => !t.name.trim() || !t.date_of_birth)) error = { message: "Add a name and date of birth for every traveller." };
     else if (s.mode !== "join" && typeOf(s.travellers[0].date_of_birth, p.start_date) !== "Adult") error = { message: "The lead booker must be 12 or over on the travel date." };
     else if (s.travellers.some((t) => !t.room_type)) error = { message: "Choose a room type for every traveller." };
@@ -326,7 +326,7 @@ a{color:var(--teal2)}
         error = { message: data.message || "The booking could not be sent.", problems: problems.length ? problems : null }; return render();
       }
       s.requestKey = null;
-      done = { ref: data.booking_ref, count: data.travellers, pkg: p.package_name || p.name };
+      done = { ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
     } catch {
