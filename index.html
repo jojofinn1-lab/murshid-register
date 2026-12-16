@@ -59,8 +59,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .btn{display:flex;width:100%;align-items:center;justify-content:center;min-height:52px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
 .btn:disabled{opacity:.6;cursor:wait}
 .back{background:none;border:0;color:var(--teal2);font:inherit;font-weight:600;padding:12px 0;cursor:pointer}
-fieldset{border:1.5px solid var(--teal2);border-radius:14px;padding:4px 14px 16px;margin:0 0 14px;background:#fff}
-legend{font-weight:700;font-size:17px;padding:0 6px}
+fieldset{border:1.5px solid var(--teal2);border-radius:14px;padding:0 16px 16px;margin:0 0 14px;background:#fff;min-width:0}
+legend{float:left;width:100%;font-weight:700;font-size:17px;padding:0;margin:14px 0 4px}legend+*{clear:both}
+input.bad,select.bad{border-color:var(--bad)!important;background:#fff7f5}.need-note{color:var(--bad);font-size:13px;font-weight:600;margin:4px 0 0}
 .done-row{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;text-align:left;color:inherit}
 .done-row:last-child{border-bottom:0}
 .st{font-weight:600;white-space:nowrap}.st.ok{color:var(--ok)}.st.need{color:var(--bad)}
@@ -235,8 +236,8 @@ a{color:var(--teal2)}
           <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
           <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
           ${type === "Adult" ? `
-          <label>Email <small>your Murshid Pilgrim app invite goes here</small><input type="email" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}"></label>
-          <label>Mobile number <small>you sign in to Murshid with this</small><input type="tel" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="07700 900123" autocomplete="${i === 0 ? "tel" : "off"}"></label>
+          <label>Email <small>your Murshid Pilgrim app invite goes here</small><input type="email" class="${s.flag && !t.email.trim() ? "bad" : ""}" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}">${s.flag && !t.email.trim() ? `<p class="need-note">Add an email</p>` : ""}</label>
+          <label>Mobile number <small>you sign in to Murshid with this</small><input type="tel" class="${s.flag && !t.phone.trim() ? "bad" : ""}" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="07700 900123" autocomplete="${i === 0 ? "tel" : "off"}">${s.flag && !t.phone.trim() ? `<p class="need-note">Add a mobile</p>` : ""}</label>
           <p class="muted">Any format is fine. We tidy spaces and dialling codes for you.</p>` : `<p class="muted">Children and infants use the lead booker's mobile and have no app account of their own.</p>`}
           <details ${t.medical_note || t.medications || t.allergies || t.mobility ? "open" : ""}><summary>Health details (optional)</summary>
             <p class="muted">Shared only with the group leaders who look after you, and only with your consent below.</p>
@@ -301,7 +302,7 @@ a{color:var(--teal2)}
       const t = s.travellers[missing], adult = (typeOf(t.date_of_birth, p.start_date) || "Adult") === "Adult";
       const need = [!t.name.trim() && "a name", !t.date_of_birth && "a date of birth", adult && !t.phone.trim() && "a mobile", adult && !t.email.trim() && "an email"].filter(Boolean);
       const list = need.length > 1 ? `${need.slice(0, -1).join(", ")} and ${need[need.length - 1]}` : need[0] || "more details";
-      s.open = missing; error = { message: `Add ${list} for ${t.name.trim() || "traveller " + (missing + 1)}.` }; return render();
+      s.open = missing; s.flag = true; error = { message: `Add ${list} for ${t.name.trim() || "traveller " + (missing + 1)}.` }; render(); app.querySelector("input.bad")?.scrollIntoView({ block: "center" }); return;
     }
     if (!s.emergency.name.trim() || !s.emergency.phone.trim()) { error = { message: "Add an emergency contact's name and mobile." }; return render(); }
     if (!s.declaration) { error = { message: "Please tick to accept the booking terms." }; return render(); }
