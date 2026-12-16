@@ -179,7 +179,7 @@ a{color:var(--teal2)}
         <h2>1 · Choose your trip</h2>
         <label>Trip<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.name)}${x.package_name ? ` · ${esc(x.package_name)}` : ""} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
         <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places_left ? ` · ${p.places_left} places left` : ""}</p>
-        ${p.price_per_person != null ? `<table class="prices"><tr><td>Price per adult</td><td><b>${gbp(p.price_per_person)}</b></td></tr><tr><td class="muted">Children and infants</td><td class="muted">${p.price_note ? esc(p.price_note) : "confirmed by the agency"}</td></tr></table>` : ""}
+        ${p.price_per_person != null ? `<table class="prices"><tr><td>Price per adult</td><td><b>${gbp(p.price_per_person)}</b></td></tr><tr><td class="muted">Children and infants</td><td class="muted">confirmed by the agency</td></tr></table>${p.price_note ? `<p class="muted">${esc(p.price_note)}</p>` : ""}` : ""}
         ${p.deposit_per_person != null ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} per adult, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
       </section>
 
@@ -296,7 +296,13 @@ a{color:var(--teal2)}
     keep(); error = null;
     const p = pkg();
     const missing = s.travellers.findIndex((t) => !complete(t, 0, typeOf(t.date_of_birth, p.start_date) || "Adult"));
-    if (missing >= 0) { s.open = missing; error = { message: `${s.travellers[missing].name || "A traveller"} still needs details.` }; return render(); }
+    if (missing >= 0) {
+      // R-0019: say exactly what is missing, not just "still needs details".
+      const t = s.travellers[missing], adult = (typeOf(t.date_of_birth, p.start_date) || "Adult") === "Adult";
+      const need = [!t.name.trim() && "a name", !t.date_of_birth && "a date of birth", adult && !t.phone.trim() && "a mobile", adult && !t.email.trim() && "an email"].filter(Boolean);
+      const list = need.length > 1 ? `${need.slice(0, -1).join(", ")} and ${need[need.length - 1]}` : need[0] || "more details";
+      s.open = missing; error = { message: `Add ${list} for ${t.name.trim() || "traveller " + (missing + 1)}.` }; return render();
+    }
     if (!s.emergency.name.trim() || !s.emergency.phone.trim()) { error = { message: "Add an emergency contact's name and mobile." }; return render(); }
     if (!s.declaration) { error = { message: "Please tick to accept the booking terms." }; return render(); }
     busy = true; render();
@@ -325,7 +331,8 @@ a{color:var(--teal2)}
         const by = {};
         Object.entries(data.fields || {}).forEach(([k, v]) => { const m = k.match(/^travellers\.(\d+)\./); const i = m ? +m[1] : -1; (by[i] = by[i] || []).push(v); });
         const problems = Object.entries(by).map(([i, list]) => ({ index: +i, name: +i >= 0 ? s.travellers[+i]?.name : "Booking", problems: list }));
-        error = { message: data.message || "The booking could not be sent.", problems: problems.length ? problems : null }; return render();
+        // R-0021: when each problem is listed under its traveller, the heading doesn't repeat it.
+        error = problems.length ? { message: "Please check these details.", problems } : { message: data.message || "The booking could not be sent.", problems: null }; return render();
       }
       s.requestKey = null;
       done = { ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name };
