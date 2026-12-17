@@ -189,7 +189,7 @@ a{color:var(--teal2)}
         ${[["solo", "Just me"], ["together", "Travelling together (I am the lead booker)"], ["join", "Joining someone's booking (enter their booking reference)"]].map(([k, l]) => `
           <label class="radio"><input type="radio" name="mode" value="${k}" ${s.mode === k ? "checked" : ""}><span>${l}</span></label>
           ${s.mode === k ? (k === "join"
-            ? `<div class="box"><label style="margin-top:0">Booking reference<input id="join" value="${esc(s.join_ref)}" placeholder="${esc(p.code)}-AB12" autocomplete="off"></label>${travellerRows(typed, true)}</div>`
+            ? `<div class="box"><label style="margin-top:0">Booking reference<input id="join" value="${esc(s.join_ref)}" placeholder="e.g. ${esc(p.code)}-AB12" autocomplete="off"></label>${travellerRows(typed, true)}</div>`
             : `<div class="box">${travellerRows(typed, k === "together")}</div>`) : ""}`).join("")}
       </section>
 
@@ -213,7 +213,7 @@ a{color:var(--teal2)}
   function travellerRows(typed, many) {
     const list = many ? typed : typed.slice(0, 1);
     return `${list.map((t, i) => `<div class="trow">
-        <label style="margin:0">${i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)}<input data-i="${i}" data-t="name" value="${esc(t.name)}" placeholder="Full name"></label>
+        <label style="margin:0">${i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)}<input data-i="${i}" data-t="name" value="${esc(t.name)}" placeholder="e.g. Aisha Rahman"></label>
         <label style="margin:0">Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
         ${i > 0 ? `<button class="x" data-remove="${i}" aria-label="Remove">×</button>` : `<span class="type">${esc(t.type)}</span>`}
       </div>`).join("")}${many && s.travellers.length < 12 ? `<button class="add" id="add">+ Add a traveller</button>` : ""}`;
@@ -252,10 +252,10 @@ a{color:var(--teal2)}
         <h2>5 · Emergency contact</h2>
         <p class="muted">Someone who is not travelling with you.</p>
         <div class="row2">
-          <label>Name<input data-e="name" value="${esc(s.emergency.name)}" placeholder="Full name"></label>
+          <label>Name<input data-e="name" value="${esc(s.emergency.name)}" placeholder="e.g. Yusuf Rahman"></label>
           <label>Relationship<input data-e="relationship" value="${esc(s.emergency.relationship)}" placeholder="e.g. Brother"></label>
         </div>
-        <label>Mobile number<input type="tel" data-e="phone" value="${esc(s.emergency.phone)}" placeholder="Mobile"></label>
+        <label>Mobile number<input type="tel" data-e="phone" value="${esc(s.emergency.phone)}" placeholder="e.g. 07700 900456"></label>
       </section>
 
       <section class="card">

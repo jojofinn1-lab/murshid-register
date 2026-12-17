@@ -91,7 +91,7 @@ a{color:var(--teal2)}
         <h2>Your company</h2>
         ${field("company_name", "Company name", { ph: "e.g. Taqwa Umrah", ac: "organization" })}
         ${field("legal_name", "Legal name", { ph: "e.g. Taqwa Travel Ltd" })}
-        <div class="row2">${field("country", "Country", { ac: "country-name" })}${field("website", "Website", { type: "url", ph: "https://" })}</div>
+        <div class="row2">${field("country", "Country", { ac: "country-name" })}${field("website", "Website", { type: "url", ph: "e.g. https://taqwa-umrah.co.uk" })}</div>
         <label>Trip types${TYPES.map((t) => `<span class="check" style="display:inline-flex;margin-right:16px"><input type="checkbox" data-type="${t}" ${s.trip_types.includes(t) ? "checked" : ""}><span>${t}</span></span>`).join("")}${bad("trip_types")}</label>
         ${field("pilgrims_per_year", "Pilgrims a year", { type: "number", ph: "e.g. 400" })}
       </section>
