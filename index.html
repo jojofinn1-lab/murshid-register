@@ -203,7 +203,7 @@ a{color:var(--teal2)}
 
       ${p.price_per_person != null ? `<section class="card"><h2>Booking total</h2><table class="sum" style="width:100%">
         <tr><td>${adults.length} adult${adults.length === 1 ? "" : "s"}</td><td>${gbp(adults.length * p.price_per_person)}</td></tr>
-        ${typed.some((t) => t.type && t.type !== "Adult") ? `<tr><td>${typed.filter((t) => t.type && t.type !== "Adult").length} child or infant</td><td class="muted">confirmed by the agency</td></tr>` : ""}
+        ${typed.some((t) => t.type && t.type !== "Adult") ? `<tr><td>${((n) => `${n} ${n === 1 ? "child or infant" : "children or infants"}`)(typed.filter((t) => t.type && t.type !== "Adult").length)}</td><td class="muted">confirmed by the agency</td></tr>` : ""}
         ${p.deposit_per_person != null ? `<tr class="total"><td>Deposit to pay</td><td>${gbp(adults.length * p.deposit_per_person)}</td></tr>` : ""}
       </table></section>` : ""}
       ${errBox()}
@@ -236,8 +236,8 @@ a{color:var(--teal2)}
           <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
           <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
           ${type === "Adult" ? `
-          <label>Email <small>your Murshid Pilgrim app invite goes here</small><input type="email" class="${s.flag && !t.email.trim() ? "bad" : ""}" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}">${s.flag && !t.email.trim() ? `<p class="need-note">Add an email</p>` : ""}</label>
-          <label>Mobile number <small>you sign in to Murshid with this</small><input type="tel" class="${s.flag && !t.phone.trim() ? "bad" : ""}" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="07700 900123" autocomplete="${i === 0 ? "tel" : "off"}">${s.flag && !t.phone.trim() ? `<p class="need-note">Add a mobile</p>` : ""}</label>
+          <label>Email <small>you sign in to the Murshid Pilgrim app with this</small><input type="email" class="${s.flag && !t.email.trim() ? "bad" : ""}" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}">${s.flag && !t.email.trim() ? `<p class="need-note">Add an email</p>` : ""}</label>
+          <label>Mobile number <small>your group leaders call you on this</small><input type="tel" class="${s.flag && !t.phone.trim() ? "bad" : ""}" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="e.g. 07700 900123" autocomplete="${i === 0 ? "tel" : "off"}">${s.flag && !t.phone.trim() ? `<p class="need-note">Add a mobile</p>` : ""}</label>
           <p class="muted">Any format is fine. We tidy spaces and dialling codes for you.</p>` : `<p class="muted">Children and infants use the lead booker's mobile and have no app account of their own.</p>`}
           <details ${t.medical_note || t.medications || t.allergies || t.mobility ? "open" : ""}><summary>Health details (optional)</summary>
             <p class="muted">Shared only with the group leaders who look after you, and only with your consent below.</p>

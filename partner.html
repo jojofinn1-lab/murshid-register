@@ -80,12 +80,12 @@ a{color:var(--teal2)}
     if (done) {
       app.innerHTML = `<section class="card" style="margin-top:16px;text-align:center">
         <h2>Thank you. Murshid reviews applications within 3 working days.</h2>
-        <p class="hint">We have emailed ${esc(s.contact_email)}. Once approved, you get an invite to set up ${esc(s.company_name)}: terms, billing, licences, your logo, your registration link and your staff.</p>
+        <p class="hint">We have emailed ${esc(s.contact_email)}. Once approved, you get an invite to set up ${esc(s.company_name)}: terms, billing, licences, your logo, your Booking page link and your staff.</p>
       </section>`;
       return;
     }
     app.innerHTML = `
-      <div class="steps"><div><b>1 Apply</b>this form</div><div><b>2 Review</b>by Murshid</div><div><b>3 Set up</b>terms, billing, branding</div><div><b>4 Go live</b>your registration link</div></div>
+      <div class="steps"><div><b>1 Apply</b>this form</div><div><b>2 Review</b>by Murshid</div><div><b>3 Set up</b>terms, billing, branding</div><div><b>4 Go live</b>your Booking page</div></div>
 
       <section class="card">
         <h2>Your company</h2>
