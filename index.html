@@ -189,7 +189,7 @@ a{color:var(--teal2)}
         ${[["solo", "Just me"], ["together", "Travelling together (I am the lead booker)"], ["join", "Joining someone's booking (enter their booking reference)"]].map(([k, l]) => `
           <label class="radio"><input type="radio" name="mode" value="${k}" ${s.mode === k ? "checked" : ""}><span>${l}</span></label>
           ${s.mode === k ? (k === "join"
-            ? `<div class="box"><label style="margin-top:0">Booking reference<input id="join" value="${esc(s.join_ref)}" placeholder="e.g. ${esc(p.code)}-AB12" autocomplete="off"></label>${travellerRows(typed, true)}</div>`
+            ? `<div class="box"><label style="margin-top:0">Booking reference<input id="join" value="${esc(s.join_ref)}" placeholder="e.g. ${esc(p.code)}-AB12" autocomplete="off"></label><p id="joincheck" aria-live="polite">${joinNote()}</p>${travellerRows(typed, true)}</div>`
             : `<div class="box">${travellerRows(typed, k === "together")}</div>`) : ""}`).join("")}
       </section>
 
@@ -285,10 +285,36 @@ a{color:var(--teal2)}
     </section>`;
   }
 
-  function next() {
+  // R-0100 (18 Dec): the join reference is checked as soon as it's typed, before any traveller details.
+  // A match shows the trip's name only, never anyone's name.
+  let joinState = null;
+  function joinNote() {
+    if (!joinState) return "";
+    if (joinState.checking) return `<span class="muted">Checking the reference…</span>`;
+    return joinState.found
+      ? `<span style="display:block;margin-top:8px;padding:8px 10px;border-radius:8px;background:#d9ece5;color:#145746;font-weight:600">✓ Booking found: ${esc(joinState.trip_name)}</span>`
+      : `<span style="display:block;margin-top:8px;padding:8px 10px;border-radius:8px;background:#f6d5cd;color:#8a2a17;font-weight:600">${esc(joinState.message || "No booking with this reference. Check it with your lead booker.")}</span>`;
+  }
+  async function checkJoin() {
+    const ref = (s.join_ref || "").trim();
+    const el = document.getElementById("joincheck");
+    if (!ref) { joinState = null; if (el) el.innerHTML = ""; return; }
+    if (joinState && joinState.ref === ref && !joinState.checking) return joinState;
+    joinState = { ref, checking: true }; if (el) el.innerHTML = joinNote();
+    try {
+      const res = await fetch(`${INTAKE}?code=${encodeURIComponent(pkg().code)}&check_ref=${encodeURIComponent(ref)}`);
+      const out = await res.json();
+      joinState = { ref, found: !!out.found, trip_name: out.trip_name || "", message: out.message || "" };
+    } catch { joinState = { ref, found: false, message: "We couldn't check the reference. Check your connection and try again." }; }
+    const el2 = document.getElementById("joincheck"); if (el2) el2.innerHTML = joinNote();
+    return joinState;
+  }
+
+  async function next() {
     keep(); error = null;
     const p = pkg();
-    if (s.mode === "join" && !s.join_ref.trim()) error = { message: "Enter the booking reference you are joining." };
+    if (s.mode === "join" && s.join_ref.trim() && !(await checkJoin())?.found) error = { message: "Check the booking reference: it wasn't found for this trip." };
+    else if (s.mode === "join" && !s.join_ref.trim()) error = { message: "Enter the booking reference you are joining." };
     else if (s.travellers.some((t) => !t.name.trim() || !t.date_of_birth)) error = { message: "Add a name and date of birth for every traveller." };
     else if (s.mode !== "join" && typeOf(s.travellers[0].date_of_birth, p.start_date) !== "Adult") error = { message: "The lead booker must be 12 or over on the travel date." };
     else if (s.travellers.some((t) => !t.room_type)) error = { message: "Choose a room type for every traveller." };
@@ -364,6 +390,7 @@ a{color:var(--teal2)}
     // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
     if (t.id === "pick" || t.dataset.t === "date_of_birth" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
   });
+  app.addEventListener("focusout", (e) => { if (e.target.id === "join") { keep(); checkJoin(); } });
   app.addEventListener("input", () => {
     keep();
     if (!hasTyped) { hasTyped = true; const el = document.getElementById("sub"); if (el.hidden) { el.textContent = SAVED_NOTE; el.hidden = false; } else if (!el.textContent.includes("saved")) el.textContent += " · saved on this device as you go"; }
