@@ -216,11 +216,13 @@ a{color:var(--teal2)}
         <label style="margin:0">${i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)}<input data-i="${i}" data-t="name" value="${esc(t.name)}" placeholder="e.g. Aisha Rahman"></label>
         <label style="margin:0">Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
         ${i > 0 ? `<button class="x" data-remove="${i}" aria-label="Remove">×</button>` : `<span class="type">${esc(t.type)}</span>`}
-      </div>`).join("")}${many && s.travellers.length < 12 ? `<button class="add" id="add">+ Add a traveller</button>` : ""}`;
+      </div>`).join("")}${many ? (s.travellers.length < 12 ? `<button class="add" id="add">+ Add a traveller</button>` : `<p class="muted">Up to 12 travellers on one booking. For more, make a second booking.</p>`) : ""}`;
   }
 
   // Screen 2: steps 4 and 5.
-  const complete = (t, i, type) => t.name.trim() && t.date_of_birth && (type !== "Adult" || (t.email.trim() && t.phone.trim()));
+  // REQ-30 (18 Dec): only the lead booker must give a mobile and an email.
+  const isLead = (i) => i === 0 && s.mode !== "join";
+  const complete = (t, i, type) => t.name.trim() && t.date_of_birth && (!isLead(i) || (t.email.trim() && t.phone.trim()));
   function renderDetails() {
     const p = pkg();
     const lead = s.travellers[0];
@@ -236,9 +238,9 @@ a{color:var(--teal2)}
           <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
           <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
           ${type === "Adult" ? `
-          <label>Email <small>you sign in to the Murshid Pilgrim app with this</small><input type="email" class="${s.flag && !t.email.trim() ? "bad" : ""}" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}">${s.flag && !t.email.trim() ? `<p class="need-note">Add an email</p>` : ""}</label>
-          <label>Mobile number <small>your group leaders call you on this</small><input type="tel" class="${s.flag && !t.phone.trim() ? "bad" : ""}" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="e.g. 07700 900123" autocomplete="${i === 0 ? "tel" : "off"}">${s.flag && !t.phone.trim() ? `<p class="need-note">Add a mobile</p>` : ""}</label>
-          <p class="muted">Any format is fine. We tidy spaces and dialling codes for you.</p>` : `<p class="muted">Children and infants use the lead booker's mobile and have no app account of their own.</p>`}
+          <label>Email <small>${isLead(i) ? "you sign in to the Murshid Pilgrim app with this" : "optional: gives this traveller their own Pilgrim app"}</small><input type="email" class="${s.flag && isLead(i) && !t.email.trim() ? "bad" : ""}" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}">${s.flag && isLead(i) && !t.email.trim() ? `<p class="need-note">Add an email</p>` : ""}</label>
+          <label>Mobile number <small>${isLead(i) ? "your group leaders call you on this" : "optional"}</small><input type="tel" class="${s.flag && isLead(i) && !t.phone.trim() ? "bad" : ""}" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="e.g. 07700 900123" autocomplete="${i === 0 ? "tel" : "off"}">${s.flag && isLead(i) && !t.phone.trim() ? `<p class="need-note">Add a mobile</p>` : ""}</label>
+          <p class="muted">Any format is fine. We tidy spaces and dialling codes for you.${isLead(i) ? "" : " Travellers in one booking can share a mobile."}</p>` : `<p class="muted">Children and infants use the lead booker's mobile and have no app account of their own.</p>`}
           <details ${t.medical_note || t.medications || t.allergies || t.mobility ? "open" : ""}><summary>Health details (optional)</summary>
             <p class="muted">Shared only with the group leaders who look after you, and only with your consent below.</p>
             <label>Medical conditions<textarea rows="2" data-i="${i}" data-t="medical_note">${esc(t.medical_note)}</textarea></label>
@@ -272,13 +274,14 @@ a{color:var(--teal2)}
   }
 
   function renderDone() {
-    header("Booking received", `${esc(agency.name)} · Umrah booking`);
+    const joined = done.mode === "join";
+    header(joined ? "You've joined the booking" : "Booking received", `${esc(agency.name)} · Umrah booking`);
     app.innerHTML = `<section class="card" style="margin-top:16px;text-align:center">
       <h2>JazakAllahu khayran</h2>
       <p class="muted">Your booking reference</p>
       <div class="ref">${esc(done.ref)}</div>
-      <p>${done.count} traveller${done.count === 1 ? "" : "s"} registered for ${esc(done.pkg)}.</p>
-      <p class="muted">A confirmation is on its way to your email. Anyone joining your booking can use this reference on this page. ${esc(agency.name)} will confirm your place and send the deposit details. Once the trip is confirmed you will get an invite to the Murshid Pilgrim app.</p>
+      <p>${joined ? `You've joined booking ${esc(done.ref)} for ${esc(done.pkg)}` : `${done.count} traveller${done.count === 1 ? "" : "s"} registered for ${esc(done.pkg)}`}.</p>
+      <p class="muted">A confirmation is on its way to your email. ${joined ? "" : "Anyone joining your booking can use this reference on this page. "}${esc(agency.name)} will confirm your place and send the deposit details. Once the trip is confirmed you will get an invite to the Murshid Pilgrim app.</p>
     </section>`;
   }
 
@@ -299,7 +302,7 @@ a{color:var(--teal2)}
     const missing = s.travellers.findIndex((t) => !complete(t, 0, typeOf(t.date_of_birth, p.start_date) || "Adult"));
     if (missing >= 0) {
       // R-0019: say exactly what is missing, not just "still needs details".
-      const t = s.travellers[missing], adult = (typeOf(t.date_of_birth, p.start_date) || "Adult") === "Adult";
+      const t = s.travellers[missing], adult = isLead(missing);
       const need = [!t.name.trim() && "a name", !t.date_of_birth && "a date of birth", adult && !t.phone.trim() && "a mobile", adult && !t.email.trim() && "an email"].filter(Boolean);
       const list = need.length > 1 ? `${need.slice(0, -1).join(", ")} and ${need[need.length - 1]}` : need[0] || "more details";
       s.open = missing; s.flag = true; error = { message: `Add ${list} for ${t.name.trim() || "traveller " + (missing + 1)}.` }; render(); app.querySelector("input.bad")?.scrollIntoView({ block: "center" }); return;
@@ -336,7 +339,7 @@ a{color:var(--teal2)}
         error = problems.length ? { message: "Please check these details.", problems } : { message: data.message || "The booking could not be sent.", problems: null }; return render();
       }
       s.requestKey = null;
-      done = { ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name };
+      done = { mode: s.mode, ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
     } catch {
