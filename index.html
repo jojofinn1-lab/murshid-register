@@ -325,7 +325,7 @@ a{color:var(--teal2)}
   async function send() {
     keep(); error = null;
     const p = pkg();
-    const missing = s.travellers.findIndex((t) => !complete(t, 0, typeOf(t.date_of_birth, p.start_date) || "Adult"));
+    const missing = s.travellers.findIndex((t, i) => !complete(t, i, typeOf(t.date_of_birth, p.start_date) || "Adult"));
     if (missing >= 0) {
       // R-0019: say exactly what is missing, not just "still needs details".
       const t = s.travellers[missing], adult = isLead(missing);
