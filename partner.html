@@ -69,6 +69,8 @@ a{color:var(--teal2)}
   FIELDS.forEach((f) => { if (s[f] === undefined) s[f] = ""; });
   try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved) s = { ...s, ...saved, startedAt: new Date().toISOString() }; } catch { /* no storage */ }
   if (params.get("pilot")) s.pilot_code = params.get("pilot").toUpperCase();
+  // R-0157 (19 Dec): an invitation from Murshid opens this page with the agency's details filled in.
+  if (params.get("invite")) { [["company", "company_name"], ["name", "contact_name"], ["email", "contact_email"]].forEach(([p, f]) => { const v = (params.get(p) || "").trim().slice(0, 200); if (v) s[f] = v; }); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* blocked */ } };
   const requestKey = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
   let busy = false, error = "", fields = {}, done = null;
