@@ -274,6 +274,15 @@ a{color:var(--teal2)}
   }
 
   function renderDone() {
+    if (done.mode === "held") {
+      header("Booking received", `${esc(agency.name)} · Umrah booking`);
+      app.innerHTML = `<section class="card" style="margin-top:16px;text-align:center">
+      <h2>JazakAllahu khayran</h2>
+      <p>Your booking for ${esc(done.pkg)} has reached ${esc(agency.name)}.</p>
+      <p class="muted">${esc(done.message || "")} Your booking reference comes in that email.</p>
+    </section>`;
+      return;
+    }
     const joined = done.mode === "join";
     header(joined ? "You've joined the booking" : "Booking received", `${esc(agency.name)} · Umrah booking`);
     app.innerHTML = `<section class="card" style="margin-top:16px;text-align:center">
@@ -365,7 +374,9 @@ a{color:var(--teal2)}
         error = problems.length ? { message: "Please check these details.", problems } : { message: data.message || "The booking could not be sent.", problems: null }; return render();
       }
       s.requestKey = null;
-      done = { mode: s.mode, ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name };
+      // REQ-219 (20 Dec): a booking held for the agency to check has no reference yet.
+      done = data.held ? { mode: "held", message: data.message, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name }
+        : { mode: s.mode, ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
     } catch {
