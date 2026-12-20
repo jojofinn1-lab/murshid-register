@@ -65,6 +65,8 @@ input.bad,select.bad{border-color:var(--bad)!important;background:#fff7f5}.need-
 .done-row{display:flex;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);cursor:pointer;background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;text-align:left;color:inherit}
 .done-row:last-child{border-bottom:0}
 .st{font-weight:600;white-space:nowrap}.st.ok{color:var(--ok)}.st.need{color:var(--bad)}
+/* REQ-236 (20 Dec): passport, photo and vaccine proof, uploaded as files. */
+.docs{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:12px 0 4px}.docs table{width:100%;border-collapse:collapse;font-size:14px}.docs td{padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}.docs tr:last-child td{border-bottom:0}.up{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-weight:600;cursor:pointer;white-space:nowrap;background:#fff}.up input{position:absolute;width:1px;height:1px;opacity:0}.warn{background:#fff4dc;color:#6b4a00;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0}.badbox{background:#fdecea;color:#8a2a1c;border-radius:8px;padding:8px 10px;font-size:14px;margin:6px 0}
 details{margin-top:12px}summary{cursor:pointer;color:var(--teal2);font-weight:600;font-size:14px}
 .check{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:12px}
 .check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--teal)}
@@ -114,7 +116,9 @@ a{color:var(--teal2)}
     return age < 0 ? "" : age >= 12 ? "Adult" : age >= 2 ? "Child" : "Infant";
   }
   const ROOMS = { Adult: ["Single", "Double", "Triple", "Quad"], Child: ["Shares a bed", "Own bed"], Infant: ["On a lap", "Own seat"] };
-  const blank = () => ({ name: "", date_of_birth: "", phone: "", email: "", room_type: "", medical_note: "", medications: "", allergies: "", mobility: "" });
+  const blank = () => ({ name: "", date_of_birth: "", phone: "", email: "", room_type: "", medical_note: "", medications: "", allergies: "", mobility: "", docs: {} });
+  const DOC = INTAKE.replace(/\/intake$/, "/intake/doc");
+  const MARITAL = ["Single", "Married", "Divorced", "Widowed"];
 
   const fresh = () => ({ screen: 1, pick: "", mode: "solo", join_ref: "", travellers: [blank()], open: 0, emergency: { name: "", relationship: "", phone: "" }, health_consent: false, declaration: false, startedAt: Date.now() });
   let s = fresh();
@@ -146,6 +150,7 @@ a{color:var(--teal2)}
   function keep() {
     app.querySelectorAll("[data-t]").forEach((el) => { s.travellers[+el.dataset.i][el.dataset.t] = el.value; });
     app.querySelectorAll("[data-e]").forEach((el) => { s.emergency[el.dataset.e] = el.value; });
+    app.querySelectorAll("[data-d]").forEach((el) => { const t = s.travellers[+el.dataset.i]; t.docs = t.docs || {}; t.docs.details = { ...(t.docs.details || {}), [el.dataset.d]: el.value }; });
     const g = (id) => app.querySelector("#" + id);
     if (g("pick")) s.pick = g("pick").value;
     if (g("join")) s.join_ref = g("join").value;
@@ -235,6 +240,7 @@ a{color:var(--teal2)}
         const who = `${esc(t.name || "Traveller " + (i + 1))}${i === 0 && s.mode !== "join" ? " · lead booker" : ""}`;
         if (i !== s.open) return `<button class="done-row card" data-open="${i}"><span><b>${esc(t.name || "Traveller " + (i + 1))}</b> · ${type}${t.room_type ? " · " + esc(t.room_type) : ""}</span><span class="st ${complete(t, i, type) ? "ok" : "need"}">${complete(t, i, type) ? "Complete" : "Needs details"}</span></button>`;
         return `<fieldset><legend>4 · ${who}</legend>
+          ${docsBlock(t, i, p)}
           <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
           <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
           ${type === "Adult" ? `
@@ -273,6 +279,67 @@ a{color:var(--teal2)}
       <p class="muted" style="text-align:center">You will get your booking reference by email, and ${esc(agency.name)} sends the deposit details.</p>`;
   }
 
+  // REQ-236 (20 Dec): the passport first, so the name and date of birth fill in from it. Files are chosen, never photographed in the page.
+  const DOCROWS = [["passport", "Passport page", "A scan or PDF reads best. A photo works if it is flat, with no glare and all four corners showing.", "image/jpeg,image/png,image/webp,application/pdf,.heic,.heif"],
+    ["photo", "Face photo", "A passport-style photo on plain white: face to camera, no glasses. A hijab is fine if the whole face shows.", "image/jpeg,image/png,image/webp,.heic,.heif"],
+    ["vaccine", "Meningitis vaccine proof", "Optional.", "image/jpeg,image/png,image/webp,application/pdf,.heic,.heif"]];
+  function docsBlock(t, i, p) {
+    const d = t.docs || (t.docs = {});
+    const st = (k) => (d[k + "_busy"] ? "Checking…" : d[k] ? (k === "passport" ? "Read" : k === "photo" ? "Ready" : "Added") : d[k + "_err"] ? (k === "photo" ? "Needs a new photo" : "Can't read") : k === "vaccine" ? "Not added" : "Missing");
+    const tone = (k) => (d[k] ? "ok" : d[k + "_err"] ? "need" : "");
+    const det = d.details || {};
+    return `<div class="docs"><b>Passport and photo</b>
+      <p class="muted" style="margin:4px 0 8px">${esc(agency.name)} uses these only to apply for your visa. They are deleted 30 days after your trip. No passport to hand? Leave this and submit: we email you a link to add them later.</p>
+      <table><tbody>${DOCROWS.map(([k, label, hint, accept]) => `<tr><td>${label}<br><span class="muted" style="font-size:13px">${esc(d[k + "_err"] || hint)}</span></td><td><span class="st ${tone(k)}">${st(k)}</span></td>
+        <td style="text-align:right"><label class="up">${d[k] ? "Choose another" : "Choose a file"}<input type="file" accept="${accept}" data-doc="${k}" data-i="${i}" ${d[k + "_busy"] ? "disabled" : ""}></label></td></tr>`).join("")}</tbody></table>
+      ${d.info ? `<p class="muted" style="margin:6px 0 0">Read from the passport: <b>${esc(d.info.name)}</b>, passport no. ${esc(d.info.number)}, ${esc(d.info.nationality)}, born ${fmt(d.info.date_of_birth)}, ends ${fmt(d.info.expiry_date)}. The name and date of birth above now match it.</p>` : ""}
+      ${d.short ? `<p class="badbox">This passport ends ${fmt(d.info?.expiry_date)}. It must be valid until ${fmt(d.must)}, 6 months after you return. Renew it before you travel and upload the new one later.</p>` : ""}
+      <div class="row2" style="margin-top:8px">
+        <label>Country of birth<input data-d="birth_country" data-i="${i}" value="${esc(det.birth_country || "")}"></label>
+        <label>City you live in<input data-d="city" data-i="${i}" value="${esc(det.city || "")}"></label></div>
+      <div class="row2"><label>Profession<input data-d="profession" data-i="${i}" value="${esc(det.profession || "")}"></label>
+        <label>Marital status<select data-d="marital_status" data-i="${i}"><option value="">Choose</option>${MARITAL.map((m) => `<option ${det.marital_status === m ? "selected" : ""}>${m}</option>`).join("")}</select></label></div>
+    </div>`;
+  }
+  async function prepFile(f, kind) {
+    const heic = /\.(heic|heif)$/i.test(f.name || "") || /image\/hei[cf]/i.test(f.type || "");
+    const pdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name || "");
+    if (pdf) { if (kind === "photo") return { error: "Choose a photo (JPEG or PNG), not a PDF." }; if (f.size > 8 * 1048576) return { error: "That PDF is over 8 MB. Choose a smaller one." }; return { file: f, mime: "application/pdf" }; }
+    if (!heic && !/^image\//.test(f.type)) return { error: "Choose a PDF, JPEG or PNG file." };
+    const url = URL.createObjectURL(f);
+    try {
+      const img = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = no; x.src = url; });
+      const max = kind === "photo" ? 1400 : 2200, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement("canvas"); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.88));
+      return blob ? { file: blob, mime: "image/jpeg" } : { error: "That picture couldn't be opened. Choose another." };
+    } catch { return { error: heic ? "This iPhone photo (HEIC) can't be opened here. On the iPhone, share it as a JPEG, or take a screenshot of it, and choose that." : "That picture couldn't be opened. Choose another." }; }
+    finally { URL.revokeObjectURL(url); }
+  }
+  async function uploadDoc(i, kind, f) {
+    const t = s.travellers[i], d = t.docs || (t.docs = {}), p = pkg();
+    const prep = await prepFile(f, kind);
+    if (prep.error) { d[kind + "_err"] = prep.error; return render(); }
+    d[kind + "_busy"] = true; d[kind + "_err"] = ""; render();
+    try {
+      const buf = new Uint8Array(await prep.file.arrayBuffer()); let bin = ""; for (let j = 0; j < buf.length; j += 0x8000) bin += String.fromCharCode(...buf.subarray(j, j + 0x8000));
+      const res = await fetch(DOC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, code: p.code, mime: prep.mime, data: btoa(bin) }) });
+      const data = await res.json();
+      d[kind + "_busy"] = false;
+      if (!data.upload_id || !data.ok) { d[kind] = ""; d[kind + "_err"] = data.reason || data.message || "That file couldn't be checked. Try again."; }
+      else {
+        d[kind] = data.upload_id; d[kind + "_err"] = "";
+        if (kind === "passport" && data.fields) {
+          const f2 = data.fields; const name = [f2.first_name, f2.father_name, f2.family_name].filter(Boolean).join(" ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+          d.info = { name, number: f2.number, nationality: f2.nationality, date_of_birth: f2.date_of_birth, expiry_date: f2.expiry_date }; d.short = !!data.short; d.must = data.must_last_until;
+          if (name) t.name = name; if (f2.date_of_birth) t.date_of_birth = f2.date_of_birth;
+        }
+      }
+    } catch { d[kind + "_busy"] = false; d[kind + "_err"] = "We couldn't reach the agency. Check your connection and choose the file again."; }
+    save(); render();
+  }
+
   function renderDone() {
     if (done.mode === "held") {
       header("Booking received", `${esc(agency.name)} · Umrah booking`);
@@ -290,6 +357,7 @@ a{color:var(--teal2)}
       <p class="muted">Your booking reference</p>
       <div class="ref">${esc(done.ref)}</div>
       <p>${joined ? `You've joined booking ${esc(done.ref)} for ${esc(done.pkg)}` : `${done.count} traveller${done.count === 1 ? "" : "s"} registered for ${esc(done.pkg)}`}.</p>
+      ${done.docs_missing && done.docs_link ? `<p class="warn">${done.docs_missing} traveller${done.docs_missing === 1 ? " still needs" : "s still need"} a passport and photo for the visa. <a href="${esc(done.docs_link)}">Add passports and photos</a>: the link is in your email too.</p>` : ""}
       <p class="muted">A confirmation is on its way to your email. ${joined ? "" : "Anyone joining your booking can use this reference on this page. "}${esc(agency.name)} will confirm your place and send the deposit details. Once the trip is confirmed you will get an invite to the Murshid Pilgrim app.</p>
     </section>`;
   }
@@ -352,13 +420,16 @@ a{color:var(--teal2)}
       join_ref: s.mode === "join" ? s.join_ref.trim() : null,
       travellers: s.travellers.map((t) => {
         const h = { medical_note: tidy(t.medical_note), medications: tidy(t.medications), allergies: tidy(t.allergies), mobility: tidy(t.mobility) };
-        return { name: tidy(t.name), date_of_birth: t.date_of_birth, phone: tidy(t.phone), email: tidy(t.email), room_type: t.room_type, health: Object.values(h).some(Boolean) ? h : null };
+        const d = t.docs || {};
+        return { name: tidy(t.name), date_of_birth: t.date_of_birth, phone: tidy(t.phone), email: tidy(t.email), room_type: t.room_type, health: Object.values(h).some(Boolean) ? h : null,
+          docs: { passport: d.passport || "", photo: d.photo || "", vaccine: d.vaccine || "", details: d.details || {} } };
       }),
       emergency: s.emergency,
       health_consent: !!s.health_consent,
       terms: true,
       website: app.querySelector("#website")?.value || "",
       started_at: new Date(s.startedAt).toISOString(),
+      channel: new URLSearchParams(location.search).get("via") || "",
     };
     save();
     try {
@@ -376,7 +447,7 @@ a{color:var(--teal2)}
       s.requestKey = null;
       // REQ-219 (20 Dec): a booking held for the agency to check has no reference yet.
       done = data.held ? { mode: "held", message: data.message, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name }
-        : { mode: s.mode, ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name };
+        : { mode: s.mode, ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name, docs_missing: data.docs_missing || 0, docs_link: data.docs_link || "" };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
     } catch {
@@ -396,6 +467,7 @@ a{color:var(--teal2)}
   });
   app.addEventListener("change", (e) => {
     const t = e.target;
+    if (t.dataset.doc) { keep(); const f = t.files?.[0]; t.value = ""; if (f) uploadDoc(+t.dataset.i, t.dataset.doc, f); return; }
     if (t.name === "mode") { keep(); s.mode = t.value; if (s.mode === "solo") s.travellers = s.travellers.slice(0, 1); save(); return render(); }
     keep();
     // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
