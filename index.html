@@ -131,7 +131,8 @@ a{color:var(--teal2)}
 
   async function load() {
     try {
-      const res = await fetch(`${INTAKE}?agency=${encodeURIComponent(AGENCY)}`);
+      const via = new URLSearchParams(location.search).get("via") || "";
+      const res = await fetch(`${INTAKE}?agency=${encodeURIComponent(AGENCY)}${via ? `&via=${encodeURIComponent(via)}` : ""}`);
       const data = await res.json();
       if (!data.ok) throw new Error(data.message || "This agency link is not valid.");
       agency = data.agency;
