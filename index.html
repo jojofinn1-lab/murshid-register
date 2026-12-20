@@ -243,7 +243,7 @@ a{color:var(--teal2)}
         const who = `${esc(t.name || "Traveller " + (i + 1))}${i === 0 && s.mode !== "join" ? " · lead booker" : ""}`;
         if (i !== s.open) return `<button class="done-row card" data-open="${i}"><span><b>${esc(t.name || "Traveller " + (i + 1))}</b> · ${type}${t.room_type ? " · " + esc(t.room_type) : ""}</span><span class="st ${complete(t, i, type) ? "ok" : "need"}">${complete(t, i, type) ? "Complete" : "Needs details"}</span></button>`;
         return `<fieldset><legend>4 · ${who}</legend>
-          ${docsBlock(t, i, p)}
+          ${agency && agency.documents ? docsBlock(t, i, p) : ""}
           <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
           <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
           ${type === "Adult" ? `
