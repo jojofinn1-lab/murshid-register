@@ -123,6 +123,8 @@ a{color:var(--teal2)}
   const fresh = () => ({ screen: 1, pick: "", mode: "solo", join_ref: "", travellers: [blank()], open: 0, emergency: { name: "", relationship: "", phone: "" }, health_consent: false, declaration: false, startedAt: Date.now() });
   let s = fresh();
   try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.travellers) s = { ...fresh(), ...saved, startedAt: Date.now() }; } catch { /* no storage */ }
+  // A file still being checked when the page closed is chosen again (its check never finished).
+  s.travellers.forEach((t) => { const d = t.docs || {}; for (const k of ["passport", "photo", "vaccine"]) if (d[k + "_busy"]) { d[k + "_busy"] = false; d[k + "_err"] = "Choose this file again."; } });
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* full or blocked */ } };
   let agency = null, packages = [], busy = false, error = null, done = null;
   const pkg = () => packages.find((p) => p.code === s.pick);
@@ -412,6 +414,8 @@ a{color:var(--teal2)}
     }
     if (!s.emergency.name.trim() || !s.emergency.phone.trim()) { error = { message: "Add an emergency contact's name and mobile." }; return render(); }
     if (!s.declaration) { error = { message: "Please tick to accept the booking terms." }; return render(); }
+    // REQ-236 (20 Dec): a file still being checked is waited for, so it isn't lost.
+    if (s.travellers.some((t) => ["passport", "photo", "vaccine"].some((k) => t.docs?.[k + "_busy"]))) { error = { message: "A file is still being checked. Wait a moment, then submit." }; return render(); }
     busy = true; render();
     const tidy = (v) => String(v || "").trim();
     const body = {
