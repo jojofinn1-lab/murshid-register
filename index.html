@@ -327,7 +327,7 @@ a{color:var(--teal2)}
     d[kind + "_busy"] = true; d[kind + "_err"] = ""; render();
     try {
       const buf = new Uint8Array(await prep.file.arrayBuffer()); let bin = ""; for (let j = 0; j < buf.length; j += 0x8000) bin += String.fromCharCode(...buf.subarray(j, j + 0x8000));
-      const res = await fetch(DOC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, code: p.code, mime: prep.mime, data: btoa(bin) }) });
+      const res = await fetch(DOC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, agency: AGENCY, code: p.code, mime: prep.mime, data: btoa(bin) }) });
       const data = await res.json();
       d[kind + "_busy"] = false;
       if (!data.upload_id || !data.ok) { d[kind] = ""; d[kind + "_err"] = data.reason || data.message || "That file couldn't be checked. Try again."; }
@@ -382,7 +382,7 @@ a{color:var(--teal2)}
     if (joinState && joinState.ref === ref && !joinState.checking) return joinState;
     joinState = { ref, checking: true }; if (el) el.innerHTML = joinNote();
     try {
-      const res = await fetch(`${INTAKE}?code=${encodeURIComponent(pkg().code)}&check_ref=${encodeURIComponent(ref)}`);
+      const res = await fetch(`${INTAKE}?agency=${encodeURIComponent(AGENCY)}&code=${encodeURIComponent(pkg().code)}&check_ref=${encodeURIComponent(ref)}`);
       const out = await res.json();
       joinState = { ref, found: !!out.found, trip_name: out.trip_name || "", message: out.message || "" };
     } catch { joinState = { ref, found: false, message: "We couldn't check the reference. Check your connection and try again." }; }
@@ -421,6 +421,7 @@ a{color:var(--teal2)}
     const tidy = (v) => String(v || "").trim();
     const body = {
       request_key: s.requestKey || (s.requestKey = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random())),
+      agency: AGENCY,
       code: p.code,
       join_ref: s.mode === "join" ? s.join_ref.trim() : null,
       travellers: s.travellers.map((t) => {
