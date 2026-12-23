@@ -58,6 +58,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .sum tr.total td{border-top:1px solid var(--line);padding-top:8px;font-weight:700}
 .btn{display:flex;width:100%;align-items:center;justify-content:center;min-height:52px;border:0;border-radius:12px;background:var(--teal);color:#fff;font:inherit;font-size:17px;font-weight:600;cursor:pointer}
 .btn:disabled{opacity:.6;cursor:wait}
+.btn.outline{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}
+.resume{border:2px solid var(--teal)}
+.resume .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .back{background:none;border:0;color:var(--teal2);font:inherit;font-weight:600;padding:12px 0;cursor:pointer}
 fieldset{border:1.5px solid var(--teal2);border-radius:14px;padding:0 16px 16px;margin:0 0 14px;background:#fff;min-width:0}
 legend{float:left;width:100%;font-weight:700;font-size:17px;padding:0;margin:14px 0 4px}legend+*{clear:both}
@@ -126,10 +129,12 @@ a{color:var(--teal2)}
 
   const fresh = () => ({ screen: 1, pick: "", mode: "solo", join_ref: "", travellers: [blank()], open: 0, emergency: { name: "", relationship: "", phone: "" }, health_consent: false, declaration: false, startedAt: Date.now() });
   let s = fresh();
-  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.travellers) s = { ...fresh(), ...saved, startedAt: Date.now() }; } catch { /* no storage */ }
+  // REQ-260 (23 Dec, R-0190): answers kept on this device from an unsent booking are offered back, with Start again.
+  let restored = null;
+  try { const saved = JSON.parse(localStorage.getItem(KEY) || "null"); if (saved && saved.travellers) { s = { ...fresh(), ...saved, startedAt: Date.now() }; if (saved.travellers.some((t) => String(t.name || "").trim()) || saved.join_ref) restored = { at: saved.savedAt || 0 }; } } catch { /* no storage */ }
   // A file still being checked when the page closed is chosen again (its check never finished).
   s.travellers.forEach((t) => { const d = t.docs || {}; for (const k of ["passport", "photo", "vaccine"]) if (d[k + "_busy"]) { d[k + "_busy"] = false; d[k + "_err"] = "Choose this file again."; } });
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* full or blocked */ } };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...s, savedAt: Date.now() })); } catch { /* full or blocked */ } };
   let agency = null, packages = [], busy = false, error = null, done = null;
   const pkg = () => packages.find((p) => p.code === s.pick);
 
@@ -207,6 +212,20 @@ a{color:var(--teal2)}
     if (done) return renderDone();
     if (!packages.length) { app.innerHTML = `<div class="card" style="margin-top:16px"><h2>No trips open right now</h2><p class="muted">Please check back later or contact ${esc(agency.name)}.</p></div>`; return; }
     s.screen === 2 ? renderDetails() : renderTrip();
+    if (restored) app.insertAdjacentHTML("afterbegin", resumeBox());
+  }
+
+  function resumeBox() {
+    const named = s.travellers.filter((t) => String(t.name || "").trim());
+    const lead = named[0] ? String(named[0].name).trim() : "";
+    const others = Math.max(0, s.travellers.length - 1);
+    const room = s.travellers.map((t) => t.room_type).find((r) => r && r !== "No bed");
+    const when = restored.at ? ` on ${new Date(restored.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}` : "";
+    const who = lead ? `<b>${esc(lead)}</b>${others ? ` and ${others} other traveller${others === 1 ? "" : "s"}` : ""}` : s.join_ref ? `joining booking <b>${esc(s.join_ref)}</b>` : "your travellers";
+    return `<section class="card resume" style="margin-top:16px" aria-labelledby="resume-h"><h2 id="resume-h" style="margin-top:0">Carry on with your booking?</h2>
+      <p>This device kept the answers you started${when}: ${who}${room ? `, ${esc(room)} room` : ""}. Nothing was sent to ${esc(agency ? agency.name : "the agency")}.</p>
+      <div class="row2"><button class="btn" id="resume-keep">Carry on</button><button class="btn outline" id="resume-new">Start again</button></div>
+      <p class="muted" style="margin-bottom:0">Start again clears the answers on this device. On a shared computer, use Start again when you finish.</p></section>`;
   }
 
   // Screen 1: steps 1 to 3.
@@ -518,6 +537,8 @@ a{color:var(--teal2)}
   app.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     keep();
+    if (b.id === "resume-keep") { restored = null; render(); return; }
+    if (b.id === "resume-new") { restored = null; s = fresh(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } error = null; render(); scrollTo({ top: 0 }); return; }
     if (b.id === "next") next();
     else if (b.id === "send") send();
     else if (b.id === "back") { s.screen = 1; error = null; save(); render(); scrollTo({ top: 0 }); }
