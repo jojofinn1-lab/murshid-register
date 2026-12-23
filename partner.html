@@ -73,7 +73,8 @@ a{color:var(--teal2)}
   if (params.get("invite")) { [["company", "company_name"], ["name", "contact_name"], ["email", "contact_email"]].forEach(([p, f]) => { const v = (params.get(p) || "").trim().slice(0, 200); if (v) s[f] = v; }); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* blocked */ } };
   const requestKey = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random());
-  let busy = false, error = "", fields = {}, done = null;
+  let busy = false, error = "", fields = {}, done = null, sentFields = {};
+  const TERMS_MSG = "Please tick the terms to send.";
 
   const bad = (f) => (fields[f] ? `<small class="bad">${esc(fields[f])}</small>` : "");
   const field = (f, label, opts = {}) => `<label>${label}${opts.hint ? ` <small>${opts.hint}</small>` : ""}<input data-f="${f}" type="${opts.type || "text"}" value="${esc(s[f])}" ${opts.ph ? `placeholder="${esc(opts.ph)}"` : ""} ${opts.ac ? `autocomplete="${opts.ac}"` : ""}>${bad(f)}</label>`;
@@ -126,11 +127,19 @@ a{color:var(--teal2)}
     const types = [...app.querySelectorAll("[data-type]")]; if (types.length) s.trip_types = types.filter((el) => el.checked).map((el) => el.dataset.type);
     const t = app.querySelector("#terms"); if (t) s.terms = t.checked;
     save();
+    // R-0191 (23 Dec): a message goes once what it asks for is done, not only at the next Send.
+    let changed = false;
+    if (s.terms && error === TERMS_MSG) { error = ""; app.querySelector(".err")?.remove(); }
+    if (s.terms && fields.terms) { delete fields.terms; changed = true; }
+    if (fields.trip_types && s.trip_types.length) { delete fields.trip_types; changed = true; }
+    for (const f of Object.keys(fields)) if (FIELDS.includes(f) && String(s[f] ?? "") !== sentFields[f]) { delete fields[f]; changed = true; app.querySelector(`[data-f="${f}"]`)?.parentElement?.querySelector("small.bad")?.remove(); }
+    if (changed) { if (fields.terms === undefined) app.querySelector("#terms")?.closest("section")?.querySelector(":scope > small.bad")?.remove(); if (fields.trip_types === undefined) app.querySelector("[data-type]")?.closest("div")?.querySelector("small.bad")?.remove(); }
+    if (changed && !Object.keys(fields).length && error) { error = ""; app.querySelector(".err")?.remove(); }
   }
 
   async function send() {
     keep(); error = ""; fields = {};
-    if (!s.terms) { error = "Please tick the terms to send."; return render(); }
+    if (!s.terms) { error = TERMS_MSG; return render(); }
     busy = true; render();
     const body = Object.fromEntries(FIELDS.map((f) => [f, String(s[f] || "").trim()]));
     Object.assign(body, { request_key: requestKey, pilgrims_per_year: Number(s.pilgrims_per_year) || 0, trip_types: s.trip_types, terms: true, terms_version: TERMS_VERSION, trap: document.getElementById("trap")?.value || "", started_at: s.startedAt });
@@ -138,7 +147,7 @@ a{color:var(--teal2)}
       const res = await fetch(INTAKE, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       busy = false;
-      if (!data.ok) { error = data.message || "The application could not be sent. Please try again later."; fields = data.fields || {}; return render(); }
+      if (!data.ok) { error = data.message || "The application could not be sent. Please try again later."; fields = data.fields || {}; sentFields = Object.fromEntries(FIELDS.map((f) => [f, String(s[f] ?? "")])); return render(); }
       done = { ref: data.application_ref };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
