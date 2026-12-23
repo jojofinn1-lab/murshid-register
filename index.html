@@ -115,7 +115,11 @@ a{color:var(--teal2)}
     if (d.getUTCMonth() < b.getUTCMonth() || (d.getUTCMonth() === b.getUTCMonth() && d.getUTCDate() < b.getUTCDate())) age -= 1;
     return age < 0 ? "" : age >= 12 ? "Adult" : age >= 2 ? "Child" : "Infant";
   }
-  const ROOMS = { Adult: ["Single", "Double", "Triple", "Quad"], Child: ["Shares a bed", "Own bed"], Infant: ["On a lap", "Own seat"] };
+  // REQ-253 (23 Dec): adults and children choose a room the trip offers, at its price; infants have no bed.
+  const ALL_ROOMS = ["Quad", "Triple", "Double", "Single"];
+  const roomsOf = (p) => (p.rooms && p.rooms.length ? p.rooms : ALL_ROOMS);
+  const priceOf = (p, type, room) => { const v = p.prices ? (type === "Infant" ? p.prices.Infant : p.prices[room]) : null; return v === null || v === undefined ? null : v / 100; };
+  const roomOf = (p, t) => (t.type === "Infant" ? "No bed" : roomsOf(p).includes(t.room_type) ? t.room_type : "");
   const blank = () => ({ name: "", date_of_birth: "", phone: "", email: "", room_type: "", medical_note: "", medications: "", allergies: "", mobility: "", docs: {} });
   const DOC = INTAKE.replace(/\/intake$/, "/intake/doc");
   const MARITAL = ["Single", "Married", "Divorced", "Widowed"];
@@ -188,8 +192,8 @@ a{color:var(--teal2)}
         <h2>1 · Choose your trip</h2>
         <label>Trip<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.name)}${x.package_name ? ` · ${esc(x.package_name)}` : ""} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
         <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places_left ? ` · ${p.places_left} places left` : ""}</p>
-        ${p.price_per_person != null ? `<table class="prices"><tr><td>Price per adult</td><td><b>${gbp(p.price_per_person)}</b></td></tr><tr><td class="muted">Children and infants</td><td class="muted">confirmed by the agency</td></tr></table>${p.price_note ? `<p class="muted">${esc(p.price_note)}</p>` : ""}` : ""}
-        ${p.deposit_per_person != null ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} per adult, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
+        <table class="prices">${roomsOf(p).map((r) => `<tr><td>${r}</td><td>${priceOf(p, "Adult", r) === null ? `<span class="muted">price from ${esc(agency.name)}</span>` : `<b>${gbp(priceOf(p, "Adult", r))}</b> each`}</td></tr>`).join("")}<tr><td class="muted">Infant, under 2 (no bed)</td><td class="muted">${priceOf(p, "Infant") === null ? `price from ${esc(agency.name)}` : gbp(priceOf(p, "Infant"))}</td></tr></table>${p.price_note ? `<p class="muted">${esc(p.price_note)}</p>` : ""}
+        ${p.deposit_per_person ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} for each adult and child, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
       </section>
 
       <section class="card">
@@ -202,18 +206,31 @@ a{color:var(--teal2)}
       </section>
 
       <section class="card">
-        <h2>3 · Room type</h2>
-        <p class="muted">You tell us who shares which room later, before the agency confirms rooms.</p>
+        <h2>3 · Room</h2>
+        <p class="muted">Children have a bed and choose a room like adults. Who shares which room is sorted later, before the agency confirms rooms.</p>
         ${typed.map((t, i) => `<div class="room"><span>${esc(t.name || (i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)))}${t.type && t.type !== "Adult" ? ` · ${t.type.toLowerCase()}` : ""}</span>
-          <select data-i="${i}" data-t="room_type" aria-label="Room type for ${esc(t.name || "traveller " + (i + 1))}"><option value="">Choose</option>${(ROOMS[t.type] || ROOMS.Adult).map((r) => `<option ${t.room_type === r ? "selected" : ""}>${r}</option>`).join("")}</select></div>`).join("")}
-        <p class="muted" style="margin-top:10px">Children share a parent's bed and infants travel on a lap unless you choose a bed or seat.</p>
+          ${t.type === "Infant" ? `<span>No bed${priceOf(p, "Infant") === null ? "" : ` · ${gbp(priceOf(p, "Infant"))}`}</span>` : `<select data-i="${i}" data-t="room_type" aria-label="Room for ${esc(t.name || "traveller " + (i + 1))}"><option value="">Choose a room</option>${roomsOf(p).map((r) => `<option value="${r}" ${t.room_type === r ? "selected" : ""}>${r}${priceOf(p, t.type, r) === null ? "" : ` · ${gbp(priceOf(p, t.type, r))}`}</option>`).join("")}</select>`}</div>`).join("")}
       </section>
 
-      ${p.price_per_person != null ? `<section class="card"><h2>Booking total</h2><table class="sum" style="width:100%">
-        <tr><td>${adults.length} adult${adults.length === 1 ? "" : "s"}</td><td>${gbp(adults.length * p.price_per_person)}</td></tr>
-        ${typed.some((t) => t.type && t.type !== "Adult") ? `<tr><td>${((n) => `${n} ${n === 1 ? "child or infant" : "children or infants"}`)(typed.filter((t) => t.type && t.type !== "Adult").length)}</td><td class="muted">confirmed by the agency</td></tr>` : ""}
-        ${p.deposit_per_person != null ? `<tr class="total"><td>Deposit to pay</td><td>${gbp(adults.length * p.deposit_per_person)}</td></tr>` : ""}
-      </table></section>` : ""}
+      ${(() => {
+        // REQ-253 (23 Dec): one line per room (people × price), the infants, the total and the deposit.
+        const lines = []; const by = new Map();
+        for (const t of typed) { const r = roomOf(p, t); if (!r) continue; const k = r; by.set(k, [...(by.get(k) || []), t]); }
+        let total = 0, unknown = 0, beds = 0;
+        for (const [r, list] of by) {
+          const each = priceOf(p, list[0].type === "Infant" ? "Infant" : "Adult", r);
+          if (r !== "No bed") beds += list.length;
+          if (each === null) { unknown += list.length; lines.push(`<tr><td>${r === "No bed" ? `${list.length} infant${list.length === 1 ? "" : "s"}` : `${list.length} in a ${r} room`}</td><td class="muted">price from ${esc(agency.name)}</td></tr>`); continue; }
+          total += each * list.length;
+          lines.push(`<tr><td>${r === "No bed" ? `${list.length} infant${list.length === 1 ? "" : "s"}` : `${list.length} in a ${r} room`}</td><td>${list.length > 1 ? `${list.length} × ${gbp(each)} = ` : ""}${gbp(each * list.length)}</td></tr>`);
+        }
+        if (!lines.length) return "";
+        const dep = (p.deposit_per_person || 0) * beds;
+        return `<section class="card"><h2>Booking total</h2><table class="sum" style="width:100%">${lines.join("")}
+        ${total ? `<tr class="total"><td>Total${unknown ? `, plus ${unknown === 1 ? "one price" : "prices"} from ${esc(agency.name)}` : ""}</td><td>${gbp(total)}</td></tr>` : ""}
+        ${dep ? `<tr><td class="muted">Deposit to pay ${esc(agency.name)} once they confirm your place</td><td>${beds > 1 ? `${beds} × ${gbp(p.deposit_per_person)} = ` : ""}${gbp(dep)}</td></tr>` : ""}
+        </table>${typed.some((t) => !roomOf(p, t) && t.type !== "Infant") ? `<p class="muted">Choose a room for everyone to see the full total.</p>` : ""}</section>`;
+      })()}
       ${errBox()}
       <p><button class="btn" id="next">Continue to traveller details</button></p>`;
   }
@@ -397,7 +414,7 @@ a{color:var(--teal2)}
     else if (s.mode === "join" && !s.join_ref.trim()) error = { message: "Enter the booking reference you are joining." };
     else if (s.travellers.some((t) => !t.name.trim() || !t.date_of_birth)) error = { message: "Add a name and date of birth for every traveller." };
     else if (s.mode !== "join" && typeOf(s.travellers[0].date_of_birth, p.start_date) !== "Adult") error = { message: "The lead booker must be 12 or over on the travel date." };
-    else if (s.travellers.some((t) => !t.room_type)) error = { message: "Choose a room type for every traveller." };
+    else if (s.travellers.some((t) => typeOf(t.date_of_birth, p.start_date) !== "Infant" && !roomOf(p, { ...t, type: "Adult" }))) error = { message: "Choose a room for every adult and child." };
     if (error) return render();
     s.screen = 2; s.open = 0; save(); render(); scrollTo({ top: 0 });
   }
@@ -427,7 +444,7 @@ a{color:var(--teal2)}
       travellers: s.travellers.map((t) => {
         const h = { medical_note: tidy(t.medical_note), medications: tidy(t.medications), allergies: tidy(t.allergies), mobility: tidy(t.mobility) };
         const d = t.docs || {};
-        return { name: tidy(t.name), date_of_birth: t.date_of_birth, phone: tidy(t.phone), email: tidy(t.email), room_type: t.room_type, health: Object.values(h).some(Boolean) ? h : null,
+        return { name: tidy(t.name), date_of_birth: t.date_of_birth, phone: tidy(t.phone), email: tidy(t.email), room_type: typeOf(t.date_of_birth, p.start_date) === "Infant" ? "No bed" : t.room_type, health: Object.values(h).some(Boolean) ? h : null,
           docs: { passport: d.passport || "", photo: d.photo || "", vaccine: d.vaccine || "", details: d.details || {} } };
       }),
       emergency: s.emergency,
@@ -477,7 +494,7 @@ a{color:var(--teal2)}
     if (t.name === "mode") { keep(); s.mode = t.value; if (s.mode === "solo") s.travellers = s.travellers.slice(0, 1); save(); return render(); }
     keep();
     // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
-    if (t.id === "pick" || t.dataset.t === "date_of_birth" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
+    if (t.id === "pick" || t.dataset.t === "date_of_birth" || t.dataset.t === "room_type" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
   });
   app.addEventListener("focusout", (e) => { if (e.target.id === "join") { keep(); checkJoin(); } });
   app.addEventListener("input", () => {
