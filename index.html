@@ -538,7 +538,7 @@ a{color:var(--teal2)}
     const b = e.target.closest("button"); if (!b) return;
     keep();
     if (b.id === "resume-keep") { restored = null; render(); return; }
-    if (b.id === "resume-new") { restored = null; s = fresh(); try { localStorage.removeItem(KEY); } catch { /* ignore */ } error = null; render(); scrollTo({ top: 0 }); return; }
+    if (b.id === "resume-new") { restored = null; s = fresh(); s.pick = packages[0]?.code || ""; try { localStorage.removeItem(KEY); } catch { /* ignore */ } error = null; render(); scrollTo({ top: 0 }); return; }
     if (b.id === "next") next();
     else if (b.id === "send") send();
     else if (b.id === "back") { s.screen = 1; error = null; save(); render(); scrollTo({ top: 0 }); }
