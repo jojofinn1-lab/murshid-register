@@ -398,11 +398,15 @@ a{color:var(--teal2)}
     if (!ref) { joinState = null; if (el) el.innerHTML = ""; return; }
     if (joinState && joinState.ref === ref && !joinState.checking) return joinState;
     joinState = { ref, checking: true }; if (el) el.innerHTML = joinNote();
+    let got;
     try {
       const res = await fetch(`${INTAKE}?agency=${encodeURIComponent(AGENCY)}&code=${encodeURIComponent(pkg().code)}&check_ref=${encodeURIComponent(ref)}`);
       const out = await res.json();
-      joinState = { ref, found: !!out.found, trip_name: out.trip_name || "", message: out.message || "" };
-    } catch { joinState = { ref, found: false, message: "We couldn't check the reference. Check your connection and try again." }; }
+      got = { ref, found: !!out.found, trip_name: out.trip_name || "", message: out.message || "" };
+    } catch { got = { ref, found: false, message: "We couldn't check the reference. Check your connection and try again." }; }
+    // R-0186 (23 Dec): an answer for a reference that has since been retyped is dropped.
+    if ((s.join_ref || "").trim() !== ref) return got;
+    joinState = got;
     const el2 = document.getElementById("joincheck"); if (el2) el2.innerHTML = joinNote();
     return joinState;
   }
@@ -497,8 +501,18 @@ a{color:var(--teal2)}
     if (t.id === "pick" || t.dataset.t === "date_of_birth" || t.dataset.t === "room_type" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
   });
   app.addEventListener("focusout", (e) => { if (e.target.id === "join") { keep(); checkJoin(); } });
-  app.addEventListener("input", () => {
+  // R-0186 (23 Dec): a complete reference (trip code, dash, 4 characters) is checked while it is typed, after a short pause,
+  // not only when the box is left; the old result goes as soon as the reference changes. Leaving the box still checks
+  // anything typed. Only complete references are checked while typing, so the 30-checks-an-hour limit isn't used up.
+  let joinTimer = null;
+  app.addEventListener("input", (e) => {
     keep();
+    if (e.target.id === "join") {
+      clearTimeout(joinTimer);
+      const ref = (s.join_ref || "").trim();
+      if (!joinState || joinState.ref !== ref) { joinState = null; const el = document.getElementById("joincheck"); if (el) el.innerHTML = ""; }
+      if (/^[A-Z0-9]+-[A-Z0-9]{4}$/i.test(ref)) joinTimer = setTimeout(checkJoin, 600);
+    }
     if (!hasTyped) { hasTyped = true; const el = document.getElementById("sub"); if (el.hidden) { el.textContent = SAVED_NOTE; el.hidden = false; } else if (!el.textContent.includes("saved")) el.textContent += " · saved on this device as you go"; }
   });
 
