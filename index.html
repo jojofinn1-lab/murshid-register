@@ -45,10 +45,16 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .radio{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:400;cursor:pointer}
 .radio input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--teal)}
 .box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 0 32px}
-.trow{display:grid;grid-template-columns:minmax(0,1fr) 150px auto;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+.trow{display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
 @media(max-width:480px){.trow{grid-template-columns:minmax(0,1fr) auto}.trow>label:first-child{grid-column:1/-1}}
 .trow:last-of-type{border-bottom:0}
 .trow input{margin-top:3px}
+/* R-0232 (25 Dec): date of birth as day, month and year, as on GOV.UK forms. */
+.dob{display:grid;grid-template-columns:52px minmax(0,1fr) 68px;gap:6px;margin-top:3px}
+.dob input,.dob select{margin-top:0}
+.dob-note{color:#b3261e;font-size:12.5px;margin:4px 0 0}
+.lbl{display:block;font-size:14px;font-weight:600}
+.field{margin-top:12px}
 .type{font-size:13px;color:var(--muted);white-space:nowrap;padding-bottom:12px}
 .x{background:none;border:0;color:var(--bad);font-size:20px;line-height:1;padding:10px 4px;cursor:pointer}
 .add{background:none;border:0;color:var(--teal2);font:inherit;font-weight:600;text-decoration:underline;padding:8px 0;cursor:pointer}
@@ -120,6 +126,8 @@ a{color:var(--teal2)}
   }
   // REQ-253 (23 Dec): adults and children choose a room the trip offers, at its price; infants have no bed.
   const ALL_ROOMS = ["Quad", "Triple", "Double", "Single"];
+  // R-0234 (25 Dec): prices are per person; the room says how many share it.
+  const SHARE = { Quad: 4, Triple: 3, Double: 2 };
   const roomsOf = (p) => (p.rooms && p.rooms.length ? p.rooms : ALL_ROOMS);
   const priceOf = (p, type, room) => { const v = p.prices ? (type === "Infant" ? p.prices.Infant : p.prices[room]) : null; return v === null || v === undefined ? null : v / 100; };
   const roomOf = (p, t) => (t.type === "Infant" ? "No bed" : roomsOf(p).includes(t.room_type) ? t.room_type : "");
@@ -161,6 +169,7 @@ a{color:var(--teal2)}
   // Read every field on screen back into the saved answers.
   function keep() {
     app.querySelectorAll("[data-t]").forEach((el) => { s.travellers[+el.dataset.i][el.dataset.t] = el.value; });
+    app.querySelectorAll("[data-dob]").forEach((el) => { const t = s.travellers[+el.dataset.i]; t.dob_parts = { ...dobParts(t), [el.dataset.dob]: el.value.trim() }; t.date_of_birth = dobFrom(t.dob_parts); });
     app.querySelectorAll("[data-e]").forEach((el) => { s.emergency[el.dataset.e] = el.value; });
     app.querySelectorAll("[data-d]").forEach((el) => { const t = s.travellers[+el.dataset.i]; t.docs = t.docs || {}; t.docs.details = { ...(t.docs.details || {}), [el.dataset.d]: el.value }; });
     const g = (id) => app.querySelector("#" + id);
@@ -241,7 +250,7 @@ a{color:var(--teal2)}
         <h2>1 · Choose your trip</h2>
         <label>Trip<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.name)}${x.package_name ? ` · ${esc(x.package_name)}` : ""} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
         <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places_left ? ` · ${p.places_left} places left` : ""}</p>
-        <table class="prices">${roomsOf(p).map((r) => `<tr><td>${r}</td><td>${priceOf(p, "Adult", r) === null ? `<span class="muted">price from ${esc(agency.name)}</span>` : `<b>${gbp(priceOf(p, "Adult", r))}</b> each`}</td></tr>`).join("")}<tr><td class="muted">Infant, under 2 (no bed)</td><td class="muted">${priceOf(p, "Infant") === null ? `price from ${esc(agency.name)}` : gbp(priceOf(p, "Infant"))}</td></tr></table>${p.price_note ? `<p class="muted">${esc(p.price_note)}</p>` : ""}
+        <table class="prices">${roomsOf(p).map((r) => `<tr><td>${r}${SHARE[r] ? ` <span class="muted">(${SHARE[r]} sharing)</span>` : ""}</td><td>${priceOf(p, "Adult", r) === null ? `<span class="muted">price from ${esc(agency.name)}</span>` : `<b>${gbp(priceOf(p, "Adult", r))}</b> per person`}</td></tr>`).join("")}<tr><td class="muted">Infant, under 2 (no bed)</td><td class="muted">${priceOf(p, "Infant") === null ? `price from ${esc(agency.name)}` : gbp(priceOf(p, "Infant"))}</td></tr></table>${p.price_note ? `<p class="muted">${esc(p.price_note)}</p>` : ""}
         ${p.deposit_per_person ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} for each adult and child, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
       </section>
 
@@ -284,11 +293,35 @@ a{color:var(--teal2)}
       <p><button class="btn" id="next">Continue to traveller details</button></p>`;
   }
 
+  // R-0232 (25 Dec, Shehzad): the date of birth is typed as day, month (a list) and year, as on GOV.UK forms.
+  // A date box redrew the page as soon as it held a valid date, so the year couldn't be finished. The parts are kept
+  // as typed; the date is saved only once it is a real date, and the page redraws only then.
+  const shownDob = {};
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const dobParts = (t) => t.dob_parts || (t.date_of_birth ? (([y, m, d]) => ({ d: String(+d), m: String(+m), y }))(t.date_of_birth.split("-")) : { d: "", m: "", y: "" });
+  function dobFrom(p) {
+    const d = +p.d, m = +p.m, y = +p.y, now = new Date().getUTCFullYear();
+    if (!/^\d{1,2}$/.test(p.d || "") || !m || !/^\d{4}$/.test(p.y || "") || y < 1900 || y > now) return "";
+    const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+    const dt = new Date(iso + "T00:00:00Z");
+    return dt.getUTCDate() === d && dt.getUTCMonth() + 1 === m && dt <= new Date() ? iso : "";
+  }
+  function dobBox(t, i) {
+    const p = dobParts(t);
+    shownDob[i] = t.date_of_birth || ""; // what the screen was drawn with, so a new date redraws it (adult, child or infant)
+    const full = p.d && p.m && p.y && String(p.y).length === 4;
+    return `<div class="dob" role="group" aria-label="Date of birth">
+        <input data-i="${i}" data-dob="d" value="${esc(p.d)}" inputmode="numeric" maxlength="2" placeholder="Day" aria-label="Day" autocomplete="off">
+        <select data-i="${i}" data-dob="m" aria-label="Month"><option value="">Month</option>${MONTHS.map((n, k) => `<option value="${k + 1}" ${String(k + 1) === String(p.m) ? "selected" : ""}>${n}</option>`).join("")}</select>
+        <input data-i="${i}" data-dob="y" value="${esc(p.y)}" inputmode="numeric" maxlength="4" placeholder="Year" aria-label="Year" autocomplete="off">
+      </div>${full && !dobFrom(p) ? `<p class="dob-note">That date isn't right. Check the day, month and year.</p>` : ""}`;
+  }
+
   function travellerRows(typed, many) {
     const list = many ? typed : typed.slice(0, 1);
     return `${list.map((t, i) => `<div class="trow">
         <label style="margin:0">${i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)}<input data-i="${i}" data-t="name" value="${esc(t.name)}" placeholder="e.g. Aisha Rahman"></label>
-        <label style="margin:0">Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
+        <div style="margin:0"><span class="lbl">Date of birth</span>${dobBox(t, i)}</div>
         ${i > 0 ? `<button class="x" data-remove="${i}" aria-label="Remove">×</button>` : `<span class="type">${esc(t.type)}</span>`}
       </div>`).join("")}${many ? (s.travellers.length < 20 ? `<button class="add" id="add">+ Add a traveller</button>` : `<p class="muted">Up to 20 travellers on one booking. For more, make a second booking.</p>`) : ""}`;
   }
@@ -311,7 +344,7 @@ a{color:var(--teal2)}
         return `<fieldset><legend>4 · ${who}</legend>
           ${agency && agency.documents ? docsBlock(t, i, p) : ""}
           <label>Full name as on passport<input data-i="${i}" data-t="name" value="${esc(t.name)}" autocomplete="${i === 0 ? "name" : "off"}"></label>
-          <label>Date of birth<input type="date" data-i="${i}" data-t="date_of_birth" value="${esc(t.date_of_birth)}"></label>
+          <div class="field"><span class="lbl">Date of birth</span>${dobBox(t, i)}</div>
           ${type === "Adult" ? `
           <label>Email <small>${isLead(i) ? "you sign in to the Murshid Pilgrim app with this" : "optional: gives this traveller their own Pilgrim app"}</small><input type="email" class="${s.flag && isLead(i) && !t.email.trim() ? "bad" : ""}" data-i="${i}" data-t="email" value="${esc(t.email)}" autocomplete="${i === 0 ? "email" : "off"}">${s.flag && isLead(i) && !t.email.trim() ? `<p class="need-note">Add an email</p>` : ""}</label>
           <label>Mobile number <small>${isLead(i) ? "your group leaders call you on this" : "optional"}</small><input type="tel" class="${s.flag && isLead(i) && !t.phone.trim() ? "bad" : ""}" data-i="${i}" data-t="phone" value="${esc(t.phone)}" placeholder="e.g. 07700 900123" autocomplete="${i === 0 ? "tel" : "off"}">${s.flag && isLead(i) && !t.phone.trim() ? `<p class="need-note">Add a mobile</p>` : ""}</label>
@@ -402,7 +435,7 @@ a{color:var(--teal2)}
         if (kind === "passport" && data.fields) {
           const f2 = data.fields; const name = [f2.first_name, f2.father_name, f2.family_name].filter(Boolean).join(" ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
           d.info = { name, number: f2.number, nationality: f2.nationality, date_of_birth: f2.date_of_birth, expiry_date: f2.expiry_date }; d.short = !!data.short; d.must = data.must_last_until;
-          if (name) t.name = name; if (f2.date_of_birth) t.date_of_birth = f2.date_of_birth;
+          if (name) t.name = name; if (f2.date_of_birth) { t.date_of_birth = f2.date_of_birth; delete t.dob_parts; }
         }
       }
     } catch { d[kind + "_busy"] = false; d[kind + "_err"] = "We couldn't reach the agency. Check your connection and choose the file again."; }
@@ -550,6 +583,16 @@ a{color:var(--teal2)}
     const t = e.target;
     if (t.dataset.doc) { keep(); const f = t.files?.[0]; t.value = ""; if (f) uploadDoc(+t.dataset.i, t.dataset.doc, f); return; }
     if (t.name === "mode") { keep(); s.mode = t.value; if (s.mode === "solo") s.travellers = s.travellers.slice(0, 1); save(); return render(); }
+    if (t.dataset.dob) {
+      const tr = s.travellers[+t.dataset.i], before = shownDob[t.dataset.i] ?? tr.date_of_birth, wasBad = !!t.closest(".dob")?.nextElementSibling?.classList.contains("dob-note");
+      keep(); save();
+      const p = tr.dob_parts || {}, full = p.d && p.m && String(p.y || "").length === 4;
+      if (tr.date_of_birth !== before || (full && !tr.date_of_birth) || wasBad) setTimeout(() => {
+        const a = document.activeElement, sel = a?.dataset?.dob ? `[data-i="${a.dataset.i}"][data-dob="${a.dataset.dob}"]` : a?.dataset?.t ? `[data-i="${a.dataset.i}"][data-t="${a.dataset.t}"]` : a?.id ? `#${a.id}` : "";
+        render(); if (sel) app.querySelector(sel)?.focus();
+      }, 0);
+      return;
+    }
     keep();
     // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
     if (t.id === "pick" || t.dataset.t === "date_of_birth" || t.dataset.t === "room_type" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
