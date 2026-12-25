@@ -224,6 +224,28 @@ a{color:var(--teal2)}
     if (restored) app.insertAdjacentHTML("afterbegin", resumeBox());
   }
 
+  // Root cause of R-0232 and the same fault elsewhere (25 Dec): the page is redrawn from scratch when a choice changes
+  // what is shown (a trip, a date of birth, a room, health details). A box's change event fires as the person leaves it,
+  // usually by tapping the next box, so a redraw straight away replaced the box they had just tapped and what they typed
+  // next was lost. Every redraw after a change now waits for the tap to land, then puts the cursor back in the same box,
+  // at the same place.
+  function redrawKeepingPlace() {
+    setTimeout(() => {
+      const a = document.activeElement;
+      const d = a?.dataset || {};
+      const sel = d.dob ? `[data-i="${d.i}"][data-dob="${d.dob}"]` : d.t ? `[data-i="${d.i}"][data-t="${d.t}"]` : d.e ? `[data-e="${d.e}"]` : d.d ? `[data-i="${d.i}"][data-d="${d.d}"]` : a?.id ? `#${a.id}` : a?.name && a.type === "radio" ? `input[name="${a.name}"][value="${a.value}"]` : "";
+      let start = null, end = null; try { start = a.selectionStart; end = a.selectionEnd; } catch { /* not a text box */ }
+      render();
+      const el = sel ? app.querySelector(sel) : null;
+      if (el) {
+        el.focus({ preventScroll: true });
+        // Email and number boxes don't report the cursor: put it at the end, where the person was typing.
+        if (start != null) { try { el.setSelectionRange(start, end); } catch { /* selects */ } }
+        else if (typeof el.value === "string" && el.tagName !== "SELECT" && el.type !== "file") { const v = el.value; el.value = ""; el.value = v; }
+      }
+    }, 0);
+  }
+
   function resumeBox() {
     const named = s.travellers.filter((t) => String(t.name || "").trim());
     const lead = named[0] ? String(named[0].name).trim() : "";
@@ -422,8 +444,8 @@ a{color:var(--teal2)}
   async function uploadDoc(i, kind, f) {
     const t = s.travellers[i], d = t.docs || (t.docs = {}), p = pkg();
     const prep = await prepFile(f, kind);
-    if (prep.error) { d[kind + "_err"] = prep.error; return render(); }
-    d[kind + "_busy"] = true; d[kind + "_err"] = ""; render();
+    if (prep.error) { d[kind + "_err"] = prep.error; keep(); return redrawKeepingPlace(); }
+    d[kind + "_busy"] = true; d[kind + "_err"] = ""; keep(); redrawKeepingPlace();
     try {
       const buf = new Uint8Array(await prep.file.arrayBuffer()); let bin = ""; for (let j = 0; j < buf.length; j += 0x8000) bin += String.fromCharCode(...buf.subarray(j, j + 0x8000));
       const res = await fetch(DOC, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, agency: AGENCY, code: p.code, mime: prep.mime, data: btoa(bin) }) });
@@ -439,7 +461,9 @@ a{color:var(--teal2)}
         }
       }
     } catch { d[kind + "_busy"] = false; d[kind + "_err"] = "We couldn't reach the agency. Check your connection and choose the file again."; }
-    save(); render();
+    // The check takes a few seconds. What was typed meanwhile is already saved key by key (the input listener), so no
+    // keep() here: it would put back the old name over the one just read from the passport. The cursor stays where it is.
+    save(); redrawKeepingPlace();
   }
 
   function renderDone() {
@@ -587,15 +611,12 @@ a{color:var(--teal2)}
       const tr = s.travellers[+t.dataset.i], before = shownDob[t.dataset.i] ?? tr.date_of_birth, wasBad = !!t.closest(".dob")?.nextElementSibling?.classList.contains("dob-note");
       keep(); save();
       const p = tr.dob_parts || {}, full = p.d && p.m && String(p.y || "").length === 4;
-      if (tr.date_of_birth !== before || (full && !tr.date_of_birth) || wasBad) setTimeout(() => {
-        const a = document.activeElement, sel = a?.dataset?.dob ? `[data-i="${a.dataset.i}"][data-dob="${a.dataset.dob}"]` : a?.dataset?.t ? `[data-i="${a.dataset.i}"][data-t="${a.dataset.t}"]` : a?.id ? `#${a.id}` : "";
-        render(); if (sel) app.querySelector(sel)?.focus();
-      }, 0);
+      if (tr.date_of_birth !== before || (full && !tr.date_of_birth) || wasBad) redrawKeepingPlace();
       return;
     }
     keep();
     // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
-    if (t.id === "pick" || t.dataset.t === "date_of_birth" || t.dataset.t === "room_type" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) render();
+    if (t.id === "pick" || t.dataset.t === "date_of_birth" || t.dataset.t === "room_type" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) redrawKeepingPlace();
   });
   app.addEventListener("focusout", (e) => { if (e.target.id === "join") { keep(); checkJoin(); } });
   // R-0186 (23 Dec): a complete reference (trip code, dash, 4 characters) is checked while it is typed, after a short pause,
