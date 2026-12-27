@@ -45,13 +45,16 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .radio{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:400;cursor:pointer}
 .radio input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--teal)}
 .box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 0 32px}
-.trow{display:grid;grid-template-columns:minmax(0,1fr) 220px auto;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
-@media(max-width:480px){.trow{grid-template-columns:minmax(0,1fr) auto}.trow>label:first-child{grid-column:1/-1}}
+/* R-0232 (27 Dec): date of birth has its own line under the name, so the whole month shows, on phones too. */
+.trow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding:8px 0;border-bottom:1px solid var(--line)}
+.trow>.dobline{grid-column:1/-1;grid-row:2;max-width:340px}
+@media(max-width:480px){.box{margin-left:0}}
 .trow:last-of-type{border-bottom:0}
 .trow input{margin-top:3px}
 /* R-0232 (25 Dec): date of birth as day, month and year, as on GOV.UK forms. */
 .dob{display:grid;grid-template-columns:52px minmax(0,1fr) 68px;gap:6px;margin-top:3px}
 .dob input,.dob select{margin-top:0}
+@media(max-width:350px){.box{padding:10px 8px}.dob{grid-template-columns:44px minmax(0,1fr) 60px;gap:4px}.dob input{padding:11px 8px}.dob select{padding:11px 24px 11px 8px;background-position:calc(100% - 13px) 50%,calc(100% - 8px) 50%}}
 .dob-note{color:#b3261e;font-size:12.5px;margin:4px 0 0}
 .lbl{display:block;font-size:14px;font-weight:600}
 .field{margin-top:12px}
@@ -343,7 +346,7 @@ a{color:var(--teal2)}
     const list = many ? typed : typed.slice(0, 1);
     return `${list.map((t, i) => `<div class="trow">
         <label style="margin:0">${i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)}<input data-i="${i}" data-t="name" value="${esc(t.name)}" placeholder="e.g. Aisha Rahman"></label>
-        <div style="margin:0"><span class="lbl">Date of birth</span>${dobBox(t, i)}</div>
+        <div class="dobline"><span class="lbl">Date of birth</span>${dobBox(t, i)}</div>
         ${i > 0 ? `<button class="x" data-remove="${i}" aria-label="Remove">×</button>` : `<span class="type">${esc(t.type)}</span>`}
       </div>`).join("")}${many ? (s.travellers.length < 20 ? `<button class="add" id="add">+ Add a traveller</button>` : `<p class="muted">Up to 20 travellers on one booking. For more, make a second booking.</p>`) : ""}`;
   }
