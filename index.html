@@ -61,7 +61,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .type{font-size:13px;color:var(--muted);white-space:nowrap;padding-bottom:12px}
 .x{background:none;border:0;color:var(--bad);font-size:20px;line-height:1;padding:10px 4px;cursor:pointer}
 .add{background:none;border:0;color:var(--teal2);font:inherit;font-weight:600;text-decoration:underline;padding:8px 0;cursor:pointer}
-.room{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:10px;align-items:center;margin-top:10px}
+.roomhelp{margin:8px 0 4px;padding-left:18px}.roomhelp li{margin:4px 0}
+.room{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:10px;align-items:center;margin-top:10px}
 .room select{margin-top:0}
 .sum td{padding:3px 0;font-size:15px}.sum td:last-child{text-align:right;white-space:nowrap}
 .sum tr.total td{border-top:1px solid var(--line);padding-top:8px;font-weight:700}
@@ -88,7 +89,7 @@ details{margin-top:12px}summary{cursor:pointer;color:var(--teal2);font-weight:60
 .ref{font-size:32px;font-weight:700;letter-spacing:.03em;color:var(--teal);margin:6px 0}
 a{color:var(--teal2)}
 .foot{font-size:13px;color:var(--muted);text-align:center;margin:18px auto 40px}
-@media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}.room{grid-template-columns:minmax(0,1fr) 140px}}
+@media(max-width:480px){.row2{grid-template-columns:minmax(0,1fr)}.room{grid-template-columns:minmax(0,1fr) 168px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -189,7 +190,7 @@ a{color:var(--teal2)}
   let hasTyped = false;
   const SAVED_NOTE = "Saved on this device as you go";
   const progress = (label, pct) => `<div class="progress">${label}<div class="bar"><i style="width:${pct}%"></i></div></div>`;
-  const errBox = () => (error ? `<div class="err" role="alert">${esc(error.message)}${error.problems ? `<ul>${error.problems.map((p) => `<li><b>${esc(p.name || "Traveller " + (p.index + 1))}:</b> ${esc(p.items.map((it) => it.text).join(", "))}</li>`).join("")}</ul>` : ""}</div>` : "");
+  const errBox = () => (error ? `<div class="err" role="alert">${esc(error.message)}${error.todo ? `<ul>${error.todo.map((x) => `<li>${esc(x.message)}</li>`).join("")}</ul>` : ""}${error.problems ? `<ul>${error.problems.map((p) => `<li><b>${esc(p.name || "Traveller " + (p.index + 1))}:</b> ${esc(p.items.map((it) => it.text).join(", "))}</li>`).join("")}</ul>` : ""}</div>` : "");
   // R-0191 (23 Dec): a message goes as soon as what it asks for is done (a box ticked, a field filled in), not only at the next
   // Continue or Submit. A message from the page says how to tell it is fixed; a message from Murshid is fixed field by field.
   const hasHealthNow = () => s.travellers.some((t) => t.medical_note || t.medications || t.allergies || t.mobility);
@@ -206,6 +207,8 @@ a{color:var(--teal2)}
   const sentValue = (k) => { if (k.startsWith("emergency.")) return s.emergency[k.slice(10)]; const m = k.match(/^travellers\.(\d+)\.(\w+)$/); return m ? s.travellers[+m[1]]?.[m[2]] : undefined; };
   function refreshError() {
     if (!error) return;
+    // Everything still missing is listed at once; each line goes as soon as it is done.
+    if (error.todo) { error.todo = error.todo.filter((x) => !x.fixed()); if (!error.todo.length) error = null; return; }
     if (error.fixed) { if (error.fixed()) error = null; return; }
     if (!error.problems) return;
     error.problems = error.problems.map((p) => ({ ...p, items: p.items.filter((it) => !fixedKey(it.key, it.sent)) })).filter((p) => p.items.length);
@@ -213,9 +216,9 @@ a{color:var(--teal2)}
   }
   // Updates the message in place, so the box being typed in keeps its focus.
   function refreshErrorBox() {
-    const before = errBox(); refreshError(); const after = errBox();
-    if (after === before) return;
+    refreshError(); const after = errBox();
     const box = app.querySelector(".err"); if (!box) return;
+    if (after) { const t = document.createElement("template"); t.innerHTML = after; if (t.content.textContent === box.textContent) return; }
     if (after) box.outerHTML = after; else box.remove();
   }
 
@@ -290,9 +293,10 @@ a{color:var(--teal2)}
 
       <section class="card">
         <h2>3 · Room</h2>
-        <p class="muted">Children have a bed and choose a room like adults. Who shares which room is sorted later, before the agency confirms rooms.</p>
+        <p class="muted">Choose where each person sleeps. Prices are per person.</p>
+        ${typed.length > 1 ? `<ul class="muted roomhelp"><li><b>Sharing a room?</b> Choose the same room for each of you. Two people on Double share one Double room.</li>${typed.some((t) => t.type === "Child") ? `<li><b>Child (2 to 11):</b> has their own bed in the room you share.</li>` : ""}${typed.some((t) => t.type === "Infant") ? `<li><b>Infant (under 2):</b> stays in your room with no bed of their own, so there is nothing to choose.</li>` : ""}</ul>` : ""}
         ${typed.map((t, i) => `<div class="room"><span>${esc(t.name || (i === 0 && s.mode !== "join" ? "You" : "Traveller " + (i + 1)))}${t.type && t.type !== "Adult" ? ` · ${t.type.toLowerCase()}` : ""}</span>
-          ${t.type === "Infant" ? `<span>No bed${priceOf(p, "Infant") === null ? "" : ` · ${gbp(priceOf(p, "Infant"))}`}</span>` : `<select data-i="${i}" data-t="room_type" aria-label="Room for ${esc(t.name || "traveller " + (i + 1))}"><option value="">Choose a room</option>${roomsOf(p).map((r) => `<option value="${r}" ${t.room_type === r ? "selected" : ""}>${r}${priceOf(p, t.type, r) === null ? "" : ` · ${gbp(priceOf(p, t.type, r))}`}</option>`).join("")}</select>`}</div>`).join("")}
+          ${t.type === "Infant" ? `<span>In your room, no bed${priceOf(p, "Infant") === null ? "" : `<br>${gbp(priceOf(p, "Infant"))}`}</span>` : `<select data-i="${i}" data-t="room_type" aria-label="Room for ${esc(t.name || "traveller " + (i + 1))}"><option value="">Choose a room</option>${roomsOf(p).map((r) => `<option value="${r}" ${t.room_type === r ? "selected" : ""}>${r}${priceOf(p, t.type, r) === null ? "" : ` · ${gbp(priceOf(p, t.type, r))}`}</option>`).join("")}</select>`}</div>`).join("")}
       </section>
 
       ${(() => {
@@ -525,11 +529,18 @@ a{color:var(--teal2)}
     keep(); error = null;
     const p = pkg();
     const noRoom = () => s.travellers.some((t) => typeOf(t.date_of_birth, p.start_date) !== "Infant" && !roomOf(p, { ...t, type: "Adult" }));
-    if (s.mode === "join" && s.join_ref.trim() && !(await checkJoin())?.found) error = { message: "Check the booking reference: it wasn't found for this trip.", fixed: () => s.mode !== "join" || !!(joinState && joinState.found && joinState.ref === s.join_ref.trim()) };
-    else if (s.mode === "join" && !s.join_ref.trim()) error = { message: "Enter the booking reference you are joining.", fixed: () => s.mode !== "join" || !!s.join_ref.trim() };
-    else if (s.travellers.some((t) => !t.name.trim() || !t.date_of_birth)) error = { message: "Add a name and date of birth for every traveller.", fixed: () => s.travellers.every((t) => t.name.trim() && t.date_of_birth) };
-    else if (s.mode !== "join" && typeOf(s.travellers[0].date_of_birth, p.start_date) !== "Adult") error = { message: "The lead booker must be 12 or over on the travel date.", fixed: () => s.mode === "join" || typeOf(s.travellers[0].date_of_birth, p.start_date) === "Adult" };
-    else if (noRoom()) error = { message: "Choose a room for every adult and child.", fixed: () => !noRoom() };
+    const todo = [], need = (bad, message, fixed) => { if (bad) todo.push({ message, fixed }); };
+    if (s.mode === "join") {
+      if (!s.join_ref.trim()) need(true, "Enter the booking reference you are joining", () => s.mode !== "join" || !!s.join_ref.trim());
+      else need(!(await checkJoin())?.found, "Check the booking reference: it wasn't found for this trip", () => s.mode !== "join" || !!(joinState && joinState.found && joinState.ref === s.join_ref.trim()));
+    }
+    // One line for each traveller with something missing, however many there are.
+    const gaps = (i) => { const t = s.travellers[i]; return !t ? [] : [!t.name.trim() && "full name", !t.date_of_birth && "date of birth", typeOf(t.date_of_birth, p.start_date) !== "Infant" && !roomOf(p, { ...t, type: "Adult" }) && "room"].filter(Boolean); };
+    const and = (x) => (x.length > 1 ? `${x.slice(0, -1).join(", ")} and ${x[x.length - 1]}` : x[0]);
+    s.travellers.forEach((t, i) => { if (gaps(i).length) todo.push({ get message() { return `${s.travellers.length > 1 ? `Traveller ${i + 1}: add their` : "Add your"} ${and(gaps(i))}`; }, fixed: () => !gaps(i).length }); });
+    const first = s.travellers[0];
+    need(s.mode !== "join" && !!first.date_of_birth && typeOf(first.date_of_birth, p.start_date) !== "Adult", "The lead booker must be 12 or over on the travel date", () => s.mode === "join" || typeOf(s.travellers[0].date_of_birth, p.start_date) === "Adult");
+    if (todo.length) error = { message: "Before you continue:", todo };
     if (error) return render();
     s.screen = 2; s.open = 0; save(); render(); scrollTo({ top: 0 });
   }
@@ -537,16 +548,22 @@ a{color:var(--teal2)}
   async function send() {
     keep(); error = null;
     const p = pkg();
-    const missing = s.travellers.findIndex((t, i) => !complete(t, i, typeOf(t.date_of_birth, p.start_date) || "Adult"));
-    if (missing >= 0) {
+    // Everything missing is listed at once (R-0200's fault, on this page), not one thing per Submit.
+    const todo = [], ok = (i) => () => !s.travellers[i] || complete(s.travellers[i], i, typeOf(s.travellers[i].date_of_birth, p.start_date) || "Adult");
+    s.travellers.forEach((t, i) => {
+      if (ok(i)()) return;
       // R-0019: say exactly what is missing, not just "still needs details".
-      const t = s.travellers[missing], adult = isLead(missing);
+      const adult = isLead(i);
       const need = [!t.name.trim() && "a name", !t.date_of_birth && "a date of birth", adult && !t.phone.trim() && "a mobile", adult && !t.email.trim() && "an email"].filter(Boolean);
       const list = need.length > 1 ? `${need.slice(0, -1).join(", ")} and ${need[need.length - 1]}` : need[0] || "more details";
-      s.open = missing; s.flag = true; error = { message: `Add ${list} for ${t.name.trim() || "traveller " + (missing + 1)}.`, fixed: () => complete(t, missing) }; render(); app.querySelector("input.bad")?.scrollIntoView({ block: "center" }); return;
-    }
-    if (!s.emergency.name.trim() || !s.emergency.phone.trim()) { error = { message: "Add an emergency contact's name and mobile.", fixed: () => !!(s.emergency.name.trim() && s.emergency.phone.trim()) }; return render(); }
-    if (!s.declaration) { error = { message: "Please tick to accept the booking terms.", fixed: () => !!s.declaration }; return render(); }
+      if (!todo.length) { s.open = i; s.flag = true; }
+      todo.push({ message: `Add ${list} for ${t.name.trim() || "traveller " + (i + 1)}`, fixed: ok(i) });
+    });
+    const travellerGap = todo.length > 0;
+    if (!s.emergency.name.trim() || !s.emergency.phone.trim()) todo.push({ message: "Add an emergency contact's name and mobile", fixed: () => !!(s.emergency.name.trim() && s.emergency.phone.trim()) });
+    if (hasHealthNow() && !s.health_consent) todo.push({ message: "Tick to share the health details with your group leaders, or clear them", fixed: () => !!s.health_consent || !hasHealthNow() });
+    if (!s.declaration) todo.push({ message: "Tick to accept the booking terms", fixed: () => !!s.declaration });
+    if (todo.length) { error = { message: "Before you submit:", todo }; render(); if (travellerGap) app.querySelector("input.bad")?.scrollIntoView({ block: "center" }); return; }
     // REQ-236 (20 Dec): a file still being checked is waited for, so it isn't lost.
     const fileBusy = () => s.travellers.some((t) => ["passport", "photo", "vaccine"].some((k) => t.docs?.[k + "_busy"]));
     if (fileBusy()) { error = { message: "A file is still being checked. Wait a moment, then submit.", fixed: () => !fileBusy() }; return render(); }
@@ -606,6 +623,12 @@ a{color:var(--teal2)}
     else if (b.dataset.remove) { s.travellers.splice(+b.dataset.remove, 1); save(); render(); }
     else if (b.dataset.open) { s.open = +b.dataset.open; render(); }
   });
+  // A child starts in the same room as the first adult, so a parent isn't asked twice. It can be changed.
+  const childRooms = () => {
+    const start = pkg()?.start_date, kind = (x) => typeOf(x.date_of_birth, start);
+    const adult = s.travellers.find((x) => kind(x) === "Adult" && x.room_type && x.room_type !== "Single");
+    if (adult) s.travellers.forEach((x) => { if (kind(x) === "Child" && (!x.room_type || x.room_type === x.room_auto)) { x.room_type = adult.room_type; x.room_auto = adult.room_type; } });
+  };
   app.addEventListener("change", (e) => {
     const t = e.target;
     if (t.dataset.doc) { keep(); const f = t.files?.[0]; t.value = ""; if (f) uploadDoc(+t.dataset.i, t.dataset.doc, f); return; }
@@ -614,11 +637,12 @@ a{color:var(--teal2)}
       const tr = s.travellers[+t.dataset.i], before = shownDob[t.dataset.i] ?? tr.date_of_birth, wasBad = !!t.closest(".dob")?.nextElementSibling?.classList.contains("dob-note");
       keep(); save();
       const p = tr.dob_parts || {}, full = p.d && p.m && String(p.y || "").length === 4;
-      if (tr.date_of_birth !== before || (full && !tr.date_of_birth) || wasBad) redrawKeepingPlace();
+      if (tr.date_of_birth !== before || (full && !tr.date_of_birth) || wasBad) { childRooms(); save(); redrawKeepingPlace(); }
       return;
     }
     keep();
     // A new package, a date of birth (changes adult/child) or health details appearing redraw the screen.
+    childRooms(); save();
     if (t.id === "pick" || t.dataset.t === "date_of_birth" || t.dataset.t === "room_type" || (s.screen === 2 && ["medical_note", "medications", "allergies", "mobility"].includes(t.dataset.t))) redrawKeepingPlace();
   });
   app.addEventListener("focusout", (e) => { if (e.target.id === "join") { keep(); checkJoin(); } });
