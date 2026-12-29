@@ -279,7 +279,7 @@ a{color:var(--teal2)}
         <label>Trip<select id="pick">${packages.map((x) => `<option value="${esc(x.code)}" ${x.code === s.pick ? "selected" : ""}>${esc(x.name)}${x.package_name ? ` · ${esc(x.package_name)}` : ""} · ${esc(fmt(x.start_date))}</option>`).join("")}</select></label>
         <p class="muted">${esc(fmt(p.start_date))}${p.end_date ? ` to ${esc(fmt(p.end_date))}` : ""}${n ? ` · ${n} nights` : ""}${p.places_left ? ` · ${p.places_left} places left` : ""}</p>
         <table class="prices">${roomsOf(p).map((r) => `<tr><td>${r}${SHARE[r] ? ` <span class="muted">(${SHARE[r]} sharing)</span>` : ""}</td><td>${priceOf(p, "Adult", r) === null ? `<span class="muted">price from ${esc(agency.name)}</span>` : `<b>${gbp(priceOf(p, "Adult", r))}</b> per person`}</td></tr>`).join("")}<tr><td class="muted">Infant, under 2 (no bed)</td><td class="muted">${priceOf(p, "Infant") === null ? `price from ${esc(agency.name)}` : gbp(priceOf(p, "Infant"))}</td></tr></table>${p.price_note ? `<p class="muted">${esc(p.price_note)}</p>` : ""}
-        ${p.deposit_per_person ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} for each adult and child, paid to ${esc(agency.name)} once they confirm your place.</div>` : ""}
+        ${p.deposit_per_person ? `<div class="notice">Deposit of ${gbp(p.deposit_per_person)} for each adult and child, paid to ${esc(agency.name)}. It confirms your place.</div>` : ""}
       </section>
 
       <section class="card">
@@ -315,7 +315,7 @@ a{color:var(--teal2)}
         const dep = (p.deposit_per_person || 0) * beds;
         return `<section class="card"><h2>Booking total</h2><table class="sum" style="width:100%">${lines.join("")}
         ${total ? `<tr class="total"><td>Total${unknown ? `, plus ${unknown === 1 ? "one price" : "prices"} from ${esc(agency.name)}` : ""}</td><td>${gbp(total)}</td></tr>` : ""}
-        ${dep ? `<tr><td class="muted">Deposit to pay ${esc(agency.name)} once they confirm your place</td><td>${beds > 1 ? `${beds} × ${gbp(p.deposit_per_person)} = ` : ""}${gbp(dep)}</td></tr>` : ""}
+        ${dep ? `<tr><td class="muted">Deposit to pay ${esc(agency.name)}, which confirms your place</td><td>${beds > 1 ? `${beds} × ${gbp(p.deposit_per_person)} = ` : ""}${gbp(dep)}</td></tr>` : ""}
         </table>${typed.some((t) => !roomOf(p, t) && t.type !== "Infant") ? `<p class="muted">Choose a room for everyone to see the full total.</p>` : ""}</section>`;
       })()}
       ${errBox()}
@@ -407,7 +407,7 @@ a{color:var(--teal2)}
       ${errBox()}
       <p><button class="btn" id="send" ${busy ? "disabled" : ""}>${busy ? "Sending…" : "Submit booking"}</button></p>
       <p style="text-align:center"><button class="back" id="back">Back to trip and travellers</button></p>
-      <p class="muted" style="text-align:center">You will get your booking reference by email, and ${esc(agency.name)} sends the deposit details.</p>`;
+      <p class="muted" style="text-align:center">You will get your booking reference and what to do next by email.</p>`;
   }
 
   // REQ-236 (20 Dec): the passport first, so the name and date of birth fill in from it. Files are chosen, never photographed in the page.
@@ -420,7 +420,7 @@ a{color:var(--teal2)}
     const tone = (k) => (d[k] ? "ok" : d[k + "_err"] ? "need" : "");
     const det = d.details || {};
     return `<div class="docs"><b>Passport and photo</b>
-      <p class="muted" style="margin:4px 0 8px">${esc(agency.name)} uses these only to apply for your visa. They are deleted 30 days after your trip. No passport to hand? Leave this and submit: we email you a link to add them later.</p>
+      <p class="muted" style="margin:4px 0 8px">${esc(agency.name)} uses these only to apply for your visa. They are deleted 30 days after your trip. No passport to hand? Leave this and submit: you can add them later in the Pilgrim app, or from the link in your email.</p>
       <table><tbody>${DOCROWS.map(([k, label, hint, accept]) => `<tr><td>${label}<br><span class="muted" style="font-size:13px">${esc(d[k + "_err"] || hint)}</span></td><td><span class="st ${tone(k)}">${st(k)}</span></td>
         <td style="text-align:right"><label class="up">${d[k] ? "Choose another" : "Choose a file"}<input type="file" accept="${accept}" data-doc="${k}" data-i="${i}" ${d[k + "_busy"] ? "disabled" : ""}></label></td></tr>`).join("")}</tbody></table>
       ${d.info ? `<p class="muted" style="margin:6px 0 0">Read from the passport: <b>${esc(d.info.name)}</b>, passport no. ${esc(d.info.number)}, ${esc(d.info.nationality)}, born ${fmt(d.info.date_of_birth)}, ends ${fmt(d.info.expiry_date)}. The name and date of birth above now match it.</p>` : ""}
@@ -490,8 +490,14 @@ a{color:var(--teal2)}
       <p class="muted">Your booking reference</p>
       <div class="ref">${esc(done.ref)}</div>
       <p>${joined ? `You've joined booking ${esc(done.ref)} for ${esc(done.pkg)}` : `${done.count} traveller${done.count === 1 ? "" : "s"} registered for ${esc(done.pkg)}`}.</p>
-      ${done.docs_missing && done.docs_link ? `<p class="warn">${done.docs_missing} traveller${done.docs_missing === 1 ? " still needs" : "s still need"} a passport and photo for the visa. <a href="${esc(done.docs_link)}">Add passports and photos</a>: the link is in your email too.</p>` : ""}
-      <p class="muted">A confirmation is on its way to your email. ${joined ? "" : "Anyone joining your booking can use this reference on this page. "}${esc(agency.name)} will confirm your place and send the deposit details. Once the trip is confirmed you will get an invite to the Murshid Pilgrim app.</p>
+      <div style="text-align:left;margin-top:14px"><b>What to do next</b>
+        <ol style="margin:8px 0 0;padding-left:22px;line-height:1.6">
+          ${done.mail ? `<li>Create your account in the Murshid Pilgrim app, with ${esc(done.mail)}. It opens on this booking.</li>` : `<li>Open the email we sent you, and create your account in the Murshid Pilgrim app.</li>`}
+          <li>${done.dep ? `Pay the ${gbp(done.dep)} deposit to ${esc(agency.name)}, with ${esc(done.ref)} as the reference. This confirms ${done.count === 1 ? "your place" : `your ${done.count} places`}. The app and your email show how.` : `${esc(agency.name)} confirms ${done.count === 1 ? "your place" : "your places"}. There is no deposit to pay.`}</li>
+          ${done.docs_missing && done.docs_link ? `<li>Add the passport and photo for ${done.docs_missing} traveller${done.docs_missing === 1 ? "" : "s"}, for the visa. Now or later: <a href="${esc(done.docs_link)}">Add passports and photos</a>.</li>` : ""}
+        </ol></div>
+      ${done.mail ? `<a class="btn" style="margin-top:16px;text-decoration:none" href="https://murshid.app/register?email=${encodeURIComponent(done.mail)}">Create your account</a><p class="muted" style="margin-top:8px">Already have one? <a href="https://murshid.app/pilgrim">Open the Pilgrim app</a></p>` : ""}
+      <p class="muted">A confirmation is on its way to your email.${joined ? "" : " Anyone joining your booking can use this reference on this page."}</p>
     </section>`;
   }
 
@@ -603,7 +609,8 @@ a{color:var(--teal2)}
       s.requestKey = null;
       // REQ-219 (20 Dec): a booking held for the agency to check has no reference yet.
       done = data.held ? { mode: "held", message: data.message, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name }
-        : { mode: s.mode, ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name, docs_missing: data.docs_missing || 0, docs_link: data.docs_link || "" };
+        : { mode: s.mode, ref: data.booking_ref, count: data.travellers, pkg: p.package_name ? `${p.name} · ${p.package_name}` : p.name, docs_missing: data.docs_missing || 0, docs_link: data.docs_link || "",
+            mail: body.travellers.map((t) => t.email).find(Boolean) || "", dep: (p.deposit_per_person || 0) * body.travellers.filter((t) => t.room_type !== "No bed").length };
       try { localStorage.removeItem(KEY); } catch { /* ignore */ }
       render(); scrollTo({ top: 0 });
     } catch {
